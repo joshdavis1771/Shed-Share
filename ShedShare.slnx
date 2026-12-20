@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ShedShare.Api/ShedShare.Api.csproj" />
+    <Project Path="src/ShedShare.Core/ShedShare.Core.csproj" />
+    <Project Path="src/ShedShare.Infrastructure/ShedShare.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ShedShare.Api.Tests/ShedShare.Api.Tests.csproj" />
+    <Project Path="tests/ShedShare.Core.Tests/ShedShare.Core.Tests.csproj" />
+  </Folder>
+</Solution>
