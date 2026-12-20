@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="Shed Share: borrow it, use it, bring it back" width="100%">
+  <img src="banner.svg" alt="Shed Share: borrow it, use it, bring it back" width="100%">
 </p>
 
 <p align="center">
@@ -121,7 +121,7 @@ I'm a full stack developer coming from React, TypeScript, Node and SQL, and I'm 
 ## How a booking works
 
 <p align="center">
-  <img src="docs/booking-flow.svg" alt="A booking moves from requested to approved to picked up to returned. A cancellation before pick-up offers the slot to the waiting list; an item kept past its end date is marked overdue." width="100%">
+  <img src="booking-flow.svg" alt="A booking moves from requested to approved to picked up to returned. A cancellation before pick-up offers the slot to the waiting list; an item kept past its end date is marked overdue." width="100%">
 </p>
 
 The interesting part of this project is the rules, not the screens:
