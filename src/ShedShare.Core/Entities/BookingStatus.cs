@@ -1,12 +1,12 @@
 namespace ShedShare.Core.Entities;
 
-public class BookingStatus
+public enum BookingStatus
 {
   Requested,
-    Approved,
-    Declined,
-    PickedUp,
-    Returned,
-    Cancelled,
-    Overdue
+  Approved,
+  Declined,
+  PickedUp,
+  Returned,
+  Cancelled,
+  Overdue
 }

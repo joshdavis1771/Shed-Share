@@ -4,7 +4,7 @@ public class Booking
 {
   public int Id { get; set; }
   public int ItemId { get; set; }
-  public required string BorrowId { get; set; }
+  public required string BorrowerId { get; set; }
 
   // StartDate is the pick-up day. EndDate is the return day, and the next
   // booking may start on that same day (morning return, afternoon pick-up)

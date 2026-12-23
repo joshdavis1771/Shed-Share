@@ -1,9 +1,10 @@
 using ShedShare.Core.Entities;
+
 namespace ShedShare.Core.Repositories;
 
-public interface IItemBookingRepository
+public interface IBookingRepository
 {
-  Task<IReadOnlyList<Item>>GetByItemAsync(int itemId);
-  Task<Booking?>GetByAsync(int id);
+  Task<IReadOnlyList<Booking>> GetByItemAsync(int itemId);
+  Task<Booking?> GetByIdAsync(int id);
   Task AddAsync(Booking booking);
 }
