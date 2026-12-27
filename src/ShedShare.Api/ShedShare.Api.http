@@ -1,6 +1,66 @@
-@ShedShare.Api_HostAddress = http://localhost:5229
-
-GET {{ShedShare.Api_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###
+@host = https://localhost:5001
+### Create a group
+POST {{host}}/api/groups
+Content-Type: application/json
+X-User-Id: aroha
+{
+"name": "Rata Street"
+}
+### List groups
+GET {{host}}/api/groups
+X-User-Id: aroha
+### Add an item to group 1 (aroha owns it)
+POST {{host}}/api/groups/1/items
+Content-Type: application/json
+X-User-Id: aroha
+{
+"name": "Extension ladder",
+"category": "Ladders"
+,
+"notes": "Lock both clips before climbing"
+,
+"maxDays": 3,
+"autoApprove": false
+}
+### List group 1's items, filtered by category
+GET {{host}}/api/groups/1/items?category=ladders
+X-User-Id: aroha
+### Update item 1
+PUT {{host}}/api/items/1
+Content-Type: application/json
+X-User-Id: aroha
+{
+"name": "Extension ladder (8 m)"
+,
+"category": "Ladders"
+,
+"notes": "Lock both clips before climbing"
+,
+"maxDays": 3,
+"autoApprove": true
+}
+### Ben requests the ladder
+POST {{host}}/api/items/1/bookings
+Content-Type: application/json
+X-User-Id: ben
+{
+"startDate": "2027-01-09"
+,
+"endDate": "2027-01-11"
+}
+### Return day before pick-up day (should be 400)
+POST {{host}}/api/items/1/bookings
+Content-Type: application/json
+X-User-Id: ben
+{
+"startDate": "2027-01-11"
+,
+"endDate": "2027-01-09"
+}
+### Bookings for item 1
+GET {{host}}/api/items/1/bookings
+### OpenAPI document
+GET {{host}}/openapi/v1.json
+### Delete item 1
+DELETE {{host}}/api/items/1
+X-User-Id: aroha
