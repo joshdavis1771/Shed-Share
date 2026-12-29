@@ -76,6 +76,44 @@ public static class AvailabilityChecker
     return AvailabilityResult.Allowed;
   }
 
+  // Only the extra days need checking: from the current return day to the new one
+  public static AvailabilityResult CheckExtension(
+    Item item,
+    Booking booking,
+    DateOnly newEnd,
+    IEnumerable<DateRange> takenByOthers,
+    IEnumerable<DateOnly> blockedDays)
+  {
+    if (newEnd <= booking.EndDate)
+    {
+      return AvailabilityResult.Refused(AvailabilityProblem.InvalidDates,
+        "The new return day must be after the current one.");
+    }
+
+    if (new DateRange(booking.StartDate, newEnd).Days > item.MaxDays)
+    {
+      return AvailabilityResult.Refused(AvailabilityProblem.TooLong,
+        $"{item.Name} can be borrowed for up to {item.MaxDays} days in total.");
+    }
+
+    var extra = new DateRange(booking.EndDate, newEnd);
+
+    var blocked = blockedDays.Where(extra.Contains).Order().ToList();
+    if (blocked.Count > 0)
+    {
+      return AvailabilityResult.Refused(AvailabilityProblem.BlockedDay,
+        $"{item.Name} isn't available on {blocked[0]:d MMM yyyy}.");
+    }
+
+    if (takenByOthers.Any(extra.Overlaps))
+    {
+      return AvailabilityResult.Refused(AvailabilityProblem.DatesTaken,
+        "Someone else has it booked straight after you.");
+    }
+
+    return AvailabilityResult.Allowed;
+  }
+
   // One entry per day from 'from' to 'to' (both included), for the calendar
   public static IReadOnlyList<DayAvailability> GetCalendar(
     DateOnly from,

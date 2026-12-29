@@ -60,4 +60,8 @@ public class BookingsController(
     var list = await handovers.GetForBookingAsync(id);
     return Ok(list.Select(HandoverResponse.From));
   }
+
+  [HttpPost("bookings/{id:int}/extend")]
+  public async Task<ActionResult<BookingResponse>> Extend(int id, ExtendBookingRequest request) =>
+    BookingResponse.From(await bookingService.ExtendAsync(id, currentUser.Id, request.NewEndDate));
 }

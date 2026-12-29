@@ -85,6 +85,24 @@ public class BookingService(
     return booking;
   }
 
+  public Task<Booking> ExtendAsync(int bookingId, string userId, DateOnly newEnd) =>
+    unitOfWork.InSerializableTransactionAsync(async () =>
+    {
+      var (booking, _) = await GetBookingAndItemAsync(bookingId);
+      if (booking.BorrowerId != userId)
+      {
+        throw ShedShareException.Forbidden("Only the borrower can ask for more days.");
+      }
+
+      // Leave this booking out, or it would clash with itself
+      var (item, taken, blocked) = await LoadAvailabilityAsync(booking.ItemId, exceptBookingId: booking.Id);
+      AvailabilityChecker.CheckExtension(item, booking, newEnd, taken, blocked).ThrowIfRefused();
+
+      booking.Extend(newEnd);
+      await bookings.UpdateAsync(booking);
+      return booking;
+    });
+
   public Task<Handover> ConfirmHandoverAsync(int bookingId, string userId, HandoverKind kind, string? note) =>
     unitOfWork.InSerializableTransactionAsync(async () =>
     {

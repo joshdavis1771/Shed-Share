@@ -30,6 +30,16 @@ public class Booking
     ReturnedAt = at;
   }
 
+  public void Extend(DateOnly newEnd)
+  {
+    if (Status is not (BookingStatus.Approved or BookingStatus.PickedUp))
+    {
+      throw ShedShareException.Conflict("Only an approved or picked-up booking can be extended.");
+    }
+
+    EndDate = newEnd;
+  }
+
   private void MoveTo(BookingStatus next)
   {
     if (!BookingTransitions.IsAllowed(Status, next))

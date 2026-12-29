@@ -222,3 +222,12 @@ GET {{host}}/api/items/1/waitlist
 ### Ben claims it
 POST {{host}}/api/items/1/waitlist/claim
 X-User-Id: ben
+
+### Ben asks for one more day
+POST {{host}}/api/bookings/PUT-ID-HERE/extend
+Content-Type: application/json
+X-User-Id: ben
+
+{
+  "newEndDate": "{{$localDatetime "YYYY-MM-DD" 8 d}}"
+}

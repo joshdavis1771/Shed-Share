@@ -3,6 +3,8 @@ namespace ShedShare.Api.Contracts;
 
 public record CreateBookingRequest(DateOnly StartDate, DateOnly EndDate);
 
+public record ExtendBookingRequest(DateOnly NewEndDate);
+
 public record BookingResponse(
   int Id,
   int ItemId,
