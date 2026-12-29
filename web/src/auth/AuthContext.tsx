@@ -24,6 +24,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await api('/api/auth/register', { method: 'POST', body: { email, password }, auth: false })
     await signIn(email, password)
     await api('/api/me', { method: 'PUT', body: { displayName } })
+    // Signing in already loaded /api/me, before the name was saved
+    await queryClient.invalidateQueries({ queryKey: ['me'] })
   }
 
   function signOut() {
