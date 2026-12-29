@@ -1,108 +1,192 @@
 @host = https://localhost:5001
+
+### Sign in as aroha
+# @name loginAroha
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "aroha@shedshare.test", "password": "ShedShare-demo1" }
+
+###
+@arohaToken = {{loginAroha.response.body.accessToken}}
+
+### Sign in as ben
+# @name loginBen
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "ben@shedshare.test", "password": "ShedShare-demo1" }
+
+###
+@benToken = {{loginBen.response.body.accessToken}}
+
+### Sign in as chloe
+# @name loginChloe
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "chloe@shedshare.test", "password": "ShedShare-demo1" }
+
+###
+@chloeToken = {{loginChloe.response.body.accessToken}}
+
+### Sign in as dev
+# @name loginDev
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "dev@shedshare.test", "password": "ShedShare-demo1" }
+
+###
+@devToken = {{loginDev.response.body.accessToken}}
+
+### Sign in as grace
+# @name loginGrace
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "grace@shedshare.test", "password": "ShedShare-demo1" }
+
+###
+@graceToken = {{loginGrace.response.body.accessToken}}
+
+### Register a brand new account
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{ "email": "new.person@example.com", "password": "Sup3r-secret" }
+
+### Who am I?
+GET {{host}}/api/me
+Authorization: Bearer {{arohaToken}}
+
+### No token: 401
+GET {{host}}/api/groups
+
 ### Aroha creates a group (copy the inviteCode from the response)
 POST {{host}}/api/groups
 Content-Type: application/json
-X-User-Id: aroha
+Authorization: Bearer {{arohaToken}}
+
 {
 "name": "Rata Street"
 }
+
 ### Ben joins with the code
 POST {{host}}/api/groups/join
 Content-Type: application/json
-X-User-Id: ben
+Authorization: Bearer {{benToken}}
+
 {
 "inviteCode": "PASTE-CODE-HERE"
 }
+
 ### Ben's groups
 GET {{host}}/api/groups
-X-User-Id: ben
+Authorization: Bearer {{benToken}}
+
 ### Chloe isn't in any groups yet (empty list)
 GET {{host}}/api/groups
-X-User-Id: chloe
+Authorization: Bearer {{chloeToken}}
+
 ### Create a group
 POST {{host}}/api/groups
 Content-Type: application/json
-X-User-Id: aroha
+Authorization: Bearer {{arohaToken}}
+
 {
 "name": "Rata Street"
 }
+
 ### List groups
 GET {{host}}/api/groups
-X-User-Id: aroha
+Authorization: Bearer {{arohaToken}}
+
 ### Add an item to group 1 (aroha owns it)
 POST {{host}}/api/groups/1/items
 Content-Type: application/json
-X-User-Id: aroha
+Authorization: Bearer {{arohaToken}}
+
 {
 "name": "Extension ladder",
-"category": "Ladders"
-,
-"notes": "Lock both clips before climbing"
-,
+"category": "Ladders",
+"notes": "Lock both clips before climbing",
 "maxDays": 3,
 "autoApprove": false
 }
+
 ### List group 1's items, filtered by category
 GET {{host}}/api/groups/1/items?category=ladders
-X-User-Id: aroha
+Authorization: Bearer {{arohaToken}}
+
 ### Update item 1
 PUT {{host}}/api/items/1
 Content-Type: application/json
-X-User-Id: aroha
+Authorization: Bearer {{arohaToken}}
+
 {
-"name": "Extension ladder (8 m)"
-,
-"category": "Ladders"
-,
-"notes": "Lock both clips before climbing"
-,
+"name": "Extension ladder (8 m)",
+"category": "Ladders",
+"notes": "Lock both clips before climbing",
 "maxDays": 3,
 "autoApprove": true
 }
+
 ### Ben requests the ladder
 POST {{host}}/api/items/1/bookings
 Content-Type: application/json
-X-User-Id: ben
+Authorization: Bearer {{benToken}}
+
 {
-"startDate": "2027-01-09"
-,
+"startDate": "2027-01-09",
 "endDate": "2027-01-11"
 }
+
 ### Return day before pick-up day (should be 400)
 POST {{host}}/api/items/1/bookings
 Content-Type: application/json
-X-User-Id: ben
+Authorization: Bearer {{benToken}}
+
 {
-"startDate": "2027-01-11"
-,
+"startDate": "2027-01-11",
 "endDate": "2027-01-09"
 }
+
 ### Bookings for item 1
 GET {{host}}/api/items/1/bookings
+Authorization: Bearer {{arohaToken}}
+
 ### OpenAPI document
 GET {{host}}/openapi/v1.json
+
 ### Delete item 1
 DELETE {{host}}/api/items/1
-X-User-Id: aroha
+Authorization: Bearer {{arohaToken}}
+
 ### Seeded: aroha's groups (Rata Street)
 GET {{host}}/api/groups
-X-User-Id: aroha
+Authorization: Bearer {{arohaToken}}
+
 ### Seeded: all 25 items
 GET {{host}}/api/groups/1/items
-X-User-Id: aroha
+Authorization: Bearer {{arohaToken}}
+
 ### Seeded: camping gear only
 GET {{host}}/api/groups/1/items?category=camping
-X-User-Id: aroha
+Authorization: Bearer {{arohaToken}}
+
 ### Seeded: bookings on the extension ladder
 GET {{host}}/api/items/1/bookings
+Authorization: Bearer {{arohaToken}}
 
 ### Calendar for item 1, the next 60 days
 GET {{host}}/api/items/1/availability
+Authorization: Bearer {{arohaToken}}
 
 ### Too long: the ladder allows 3 days (400)
 POST {{host}}/api/items/1/bookings
 Content-Type: application/json
-X-User-Id: ben
+Authorization: Bearer {{benToken}}
 
 {
   "startDate": "{{$localDatetime "YYYY-MM-DD" 20 d}}",
@@ -112,7 +196,7 @@ X-User-Id: ben
 ### Own item: aroha owns item 1 (400)
 POST {{host}}/api/items/1/bookings
 Content-Type: application/json
-X-User-Id: aroha
+Authorization: Bearer {{arohaToken}}
 
 {
   "startDate": "{{$localDatetime "YYYY-MM-DD" 20 d}}",
@@ -122,7 +206,7 @@ X-User-Id: aroha
 ### Taken: overlaps the seeded booking 5-7 days from now (409)
 POST {{host}}/api/items/1/bookings
 Content-Type: application/json
-X-User-Id: ben
+Authorization: Bearer {{benToken}}
 
 {
   "startDate": "{{$localDatetime "YYYY-MM-DD" 6 d}}",
@@ -132,7 +216,7 @@ X-User-Id: ben
 ### Back to back: picks up on the day the seeded booking comes back (201)
 POST {{host}}/api/items/1/bookings
 Content-Type: application/json
-X-User-Id: ben
+Authorization: Bearer {{benToken}}
 
 {
   "startDate": "{{$localDatetime "YYYY-MM-DD" 7 d}}",
@@ -141,20 +225,20 @@ X-User-Id: ben
 
 ### Not the owner, so can't approve (403)
 POST {{host}}/api/bookings/13/approve
-X-User-Id: grace
+Authorization: Bearer {{graceToken}}
 
 ### Ben owns the step ladder, so he can approve it
 POST {{host}}/api/bookings/13/approve
-X-User-Id: ben
+Authorization: Bearer {{benToken}}
 
 ### Approving twice isn't a valid step (409)
 POST {{host}}/api/bookings/13/approve
-X-User-Id: ben
+Authorization: Bearer {{benToken}}
 
 ### Aroha blocks out a day 30 days from now
 POST {{host}}/api/items/1/blocked-days
 Content-Type: application/json
-X-User-Id: aroha
+Authorization: Bearer {{arohaToken}}
 
 {
   "day": "{{$localDatetime "YYYY-MM-DD" 30 d}}"
@@ -164,7 +248,7 @@ X-User-Id: aroha
 # @name chloeBooking
 POST {{host}}/api/items/1/bookings
 Content-Type: application/json
-X-User-Id: chloe
+Authorization: Bearer {{chloeToken}}
 
 {
   "startDate": "{{$localDatetime "YYYY-MM-DD"}}",
@@ -174,38 +258,39 @@ X-User-Id: chloe
 ### Aroha confirms the pick-up
 POST {{host}}/api/bookings/{{chloeBooking.response.body.id}}/handover
 Content-Type: application/json
-X-User-Id: aroha
+Authorization: Bearer {{arohaToken}}
 
 { "kind": "PickUp", "note": "Clips work, small scratch on the left rail" }
 
 ### Chloe confirms too, so the booking becomes PickedUp
 POST {{host}}/api/bookings/{{chloeBooking.response.body.id}}/handover
 Content-Type: application/json
-X-User-Id: chloe
+Authorization: Bearer {{chloeToken}}
 
 { "kind": "PickUp", "note": "Agreed" }
 
 ### Both confirm the return, so it becomes Returned
 POST {{host}}/api/bookings/{{chloeBooking.response.body.id}}/handover
 Content-Type: application/json
-X-User-Id: chloe
+Authorization: Bearer {{chloeToken}}
 
 { "kind": "Return" }
 
 ###
 POST {{host}}/api/bookings/{{chloeBooking.response.body.id}}/handover
 Content-Type: application/json
-X-User-Id: aroha
+Authorization: Bearer {{arohaToken}}
 
 { "kind": "Return", "note": "Back clean, thanks!" }
 
 ### Check it
 GET {{host}}/api/bookings/{{chloeBooking.response.body.id}}
+Authorization: Bearer {{arohaToken}}
 
 ### Ben wants the dates that are taken, so he joins the queue
 POST {{host}}/api/items/1/waitlist
 Content-Type: application/json
-X-User-Id: ben
+Authorization: Bearer {{benToken}}
 
 {
   "startDate": "{{$localDatetime "YYYY-MM-DD" 5 d}}",
@@ -214,19 +299,20 @@ X-User-Id: ben
 
 ### Dev cancels booking 11, so ben gets an offer (see the API's log output)
 POST {{host}}/api/bookings/11/cancel
-X-User-Id: dev
+Authorization: Bearer {{devToken}}
 
 ### The queue: ben has hasLiveOffer = true
 GET {{host}}/api/items/1/waitlist
+Authorization: Bearer {{arohaToken}}
 
 ### Ben claims it
 POST {{host}}/api/items/1/waitlist/claim
-X-User-Id: ben
+Authorization: Bearer {{benToken}}
 
 ### Ben asks for one more day
 POST {{host}}/api/bookings/PUT-ID-HERE/extend
 Content-Type: application/json
-X-User-Id: ben
+Authorization: Bearer {{benToken}}
 
 {
   "newEndDate": "{{$localDatetime "YYYY-MM-DD" 8 d}}"
@@ -234,11 +320,12 @@ X-User-Id: ben
 
 ### Ben's lending record (one late return in the seed data)
 GET {{host}}/api/members/ben/record
+Authorization: Bearer {{arohaToken}}
 
 ### Validation problem: blank name and a 0-day limit (400 with an errors list)
 POST {{host}}/api/groups/1/items
 Content-Type: application/json
-X-User-Id: aroha
+Authorization: Bearer {{arohaToken}}
 
 {
   "name": "",
@@ -249,7 +336,8 @@ X-User-Id: aroha
 
 ### Unknown route: ProblemDetails 404
 GET {{host}}/api/nothing-here
+Authorization: Bearer {{arohaToken}}
 
 ### Rule failure: ProblemDetails 409 with a clear title
 POST {{host}}/api/bookings/1/approve
-X-User-Id: aroha
+Authorization: Bearer {{arohaToken}}

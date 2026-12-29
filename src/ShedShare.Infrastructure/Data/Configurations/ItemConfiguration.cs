@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ShedShare.Core.Entities;
+using ShedShare.Infrastructure.Identity;
 namespace ShedShare.Infrastructure.Data.Configurations;
 
 public class ItemConfiguration : IEntityTypeConfiguration<Item>
@@ -18,5 +19,7 @@ public class ItemConfiguration : IEntityTypeConfiguration<Item>
         .OnDelete(DeleteBehavior.Cascade);
 
       builder.HasIndex(i => new { i.GroupId, i.Category });
+
+    builder.HasOne<AppUser>().WithMany().HasForeignKey(i => i.OwnerId).OnDelete(DeleteBehavior.Restrict);
   }
 }

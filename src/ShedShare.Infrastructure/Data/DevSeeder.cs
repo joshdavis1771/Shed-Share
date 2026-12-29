@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ShedShare.Core.Entities;
+using ShedShare.Infrastructure.Identity;
 
 namespace ShedShare.Infrastructure.Data;
 
@@ -10,9 +12,30 @@ public static class DevSeeder
   public static readonly string[] Members =
     ["aroha", "ben", "chloe", "dev", "emma", "finn", "grace", "hemi"];
 
-  public static async Task SeedAsync(ShedShareDbContext db)
+  public const string DemoPassword = "ShedShare-demo1";
+
+  public static async Task SeedAsync(ShedShareDbContext db, UserManager<AppUser> users)
   {
     if (await db.Groups.AnyAsync()) return;
+
+    // Real accounts now. Their ids match the names, so the rest of the seed stays readable.
+    foreach (var name in Members)
+    {
+      var user = new AppUser
+      {
+        Id = name,
+        UserName = $"{name}@shedshare.test",
+        Email = $"{name}@shedshare.test",
+        EmailConfirmed = true,
+        DisplayName = char.ToUpperInvariant(name[0]) + name[1..],
+      };
+
+      var result = await users.CreateAsync(user, DemoPassword);
+      if (!result.Succeeded)
+      {
+        throw new InvalidOperationException(string.Join("; ", result.Errors.Select(e => e.Description)));
+      }
+    }
 
     // Group and members
     var group = new Group { Name = "Rata Street", InviteCode = "RATASTRT" };

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ShedShare.Core.Entities;
+using ShedShare.Infrastructure.Identity;
 
 namespace ShedShare.Infrastructure.Data.Configurations;
 
@@ -21,5 +22,7 @@ public class WaitlistEntryConfiguration : IEntityTypeConfiguration<WaitlistEntry
       .WithMany()
       .HasForeignKey(e => e.ItemId)
       .OnDelete(DeleteBehavior.Cascade);
+
+    builder.HasOne<AppUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Restrict);
   }
 }

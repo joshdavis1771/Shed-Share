@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using FluentValidation;
+using Microsoft.AspNetCore.Identity;
 using ShedShare.Api.Auth;
 using ShedShare.Api.BackgroundJobs;
 using ShedShare.Api.Errors;
@@ -7,6 +8,7 @@ using ShedShare.Api.Validation;
 using ShedShare.Core.Services;
 using ShedShare.Infrastructure;
 using ShedShare.Infrastructure.Data;
+using ShedShare.Infrastructure.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,8 +25,18 @@ builder.Services.AddProblemDetails(options =>
       $"{context.HttpContext.Request.Method} {context.HttpContext.Request.Path}");
 builder.Services.AddExceptionHandler<ShedShareExceptionHandler>();
 
+// Accounts: Identity stores users in our database and hands out bearer tokens
+builder.Services.AddAuthorization();
+builder.Services
+  .AddIdentityApiEndpoints<AppUser>(options =>
+  {
+    options.User.RequireUniqueEmail = true;
+    options.Password.RequiredLength = 8;
+  })
+  .AddEntityFrameworkStores<ShedShareDbContext>();
+
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<ICurrentUser, HeaderCurrentUser>();
+builder.Services.AddScoped<ICurrentUser, ClaimsCurrentUser>();
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<BookingService>();
@@ -40,7 +52,7 @@ builder.Services.AddInfrastructure(connectionString);
 var app = builder.Build();
 
 app.UseExceptionHandler();
-app.UseStatusCodePages(); // empty 404s and 405s get a ProblemDetails body too
+app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
@@ -48,12 +60,19 @@ if (app.Environment.IsDevelopment())
 
   using var scope = app.Services.CreateScope();
   var db = scope.ServiceProvider.GetRequiredService<ShedShareDbContext>();
-  await DevSeeder.SeedAsync(db);
+  var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+  await DevSeeder.SeedAsync(db, users);
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
 app.UseAuthorization();
-app.MapControllers();
+
+// POST /api/auth/register, /api/auth/login, /api/auth/refresh and more
+app.MapGroup("/api/auth").MapIdentityApi<AppUser>().WithTags("Auth");
+
+// Every controller needs a signed-in user
+app.MapControllers().RequireAuthorization();
 
 app.Run();
 

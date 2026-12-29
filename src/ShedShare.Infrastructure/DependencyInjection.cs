@@ -4,6 +4,7 @@ using ShedShare.Core.Notifications;
 using ShedShare.Core.Repositories;
 using ShedShare.Infrastructure.Data;
 using ShedShare.Infrastructure.Data.Repositories;
+using ShedShare.Infrastructure.Identity;
 using ShedShare.Infrastructure.Notifications;
 namespace ShedShare.Infrastructure;
 
@@ -22,6 +23,7 @@ public static class DependencyInjection
     services.AddScoped<IWaitlistRepository, EfWaitlistRepository>();
     services.AddSingleton<INotifier, LoggingNotifier>();
     services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+    services.AddScoped<IUserDirectory, EfUserDirectory>();
 
     return services;
   }

@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +36,10 @@ public class ShedShareApiFactory : WebApplicationFactory<Program>
       // Tests run the sweep themselves, after moving the clock
       var sweep = services.Single(d => d.ImplementationType == typeof(HourlySweep));
       services.Remove(sweep);
+
+      // Tests move the clock forward by days, so keep test tokens valid for a month
+      services.Configure<BearerTokenOptions>(IdentityConstants.BearerScheme,
+        options => options.BearerTokenExpiration = TimeSpan.FromDays(30));
     });
   }
 

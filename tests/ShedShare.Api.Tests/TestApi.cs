@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -19,15 +20,26 @@ public static class TestApi
   {
     Converters = { new JsonStringEnumConverter() },
   };
-  // Stage 5: who you are comes from the X-User-Id header.
-  // Stage 6 changes only this method, to a real sign-up and sign-in.
-  public static Task<TestUser> SignUpAsync(this ShedShareApiFactory factory, string name)
+
+  // Registers a real account, signs in, and sends the bearer token on every request
+  public static async Task<TestUser> SignUpAsync(this ShedShareApiFactory factory, string name)
   {
-    var id = $"{name}-{Guid.NewGuid():N}"; // unique, so tests never share data
+    var email = $"{name}-{Guid.NewGuid():N}@example.com";
+    const string password = "Test-passw0rd";
     var client = factory.CreateClient();
-    client.DefaultRequestHeaders.Add("X-User-Id", id);
-    return Task.FromResult(new TestUser(id, client));
+
+    (await client.PostJsonAsync("/api/auth/register", new { email, password })).EnsureSuccessStatusCode();
+
+    var login = await client.PostJsonAsync("/api/auth/login", new { email, password });
+    login.EnsureSuccessStatusCode();
+    var tokens = await login.ReadAsync<TokenResponse>();
+    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+
+    var me = await client.GetAsync<MeResponse>("/api/me");
+    return new TestUser(me.Id, client);
   }
+
+  private record TokenResponse(string AccessToken);
 
   public static DateOnly Today(this ShedShareApiFactory factory) => factory.Clock.Today();
 
