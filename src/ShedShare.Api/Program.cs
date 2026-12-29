@@ -6,6 +6,7 @@ using ShedShare.Api.Auth;
 using ShedShare.Api.BackgroundJobs;
 using ShedShare.Api.Errors;
 using ShedShare.Api.Validation;
+using ShedShare.Api.Views;
 using ShedShare.Core.Services;
 using ShedShare.Infrastructure;
 using ShedShare.Infrastructure.Data;
@@ -45,6 +46,7 @@ builder.Services.AddScoped<AccessService>();
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<WaitlistService>();
 builder.Services.AddScoped<SweepService>();
+builder.Services.AddScoped<BookingViews>();
 builder.Services.AddHostedService<HourlySweep>();
 
 var connectionString = builder.Configuration.GetConnectionString("Default")

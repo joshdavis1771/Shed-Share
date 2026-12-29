@@ -15,4 +15,5 @@ public interface IItemRepository
   Task RemoveBlockedDayAsync(int itemId, DateOnly day);
   Task<IReadOnlyList<Photo>> GetPhotosAsync(int itemId);
   Task AddPhotoAsync(Photo photo);
+  Task<IReadOnlyList<Item>> GetByIdsAsync(IEnumerable<int> ids);
 }

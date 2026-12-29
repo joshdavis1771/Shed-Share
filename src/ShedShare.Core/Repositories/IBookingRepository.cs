@@ -11,4 +11,5 @@ public interface IBookingRepository
   Task AddAsync(Booking booking);
   Task UpdateAsync(Booking booking);
   Task SaveChangesAsync();
+  Task<IReadOnlyList<Booking>> GetForOwnerAsync(string ownerId);
 }

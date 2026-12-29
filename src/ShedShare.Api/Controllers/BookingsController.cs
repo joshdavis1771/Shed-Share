@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using ShedShare.Api.Auth;
 using ShedShare.Api.Contracts;
+using ShedShare.Api.Views;
 using ShedShare.Core.Photos;
 using ShedShare.Core.Repositories;
 using ShedShare.Core.Services;
@@ -14,16 +15,17 @@ public class BookingsController(
   IHandoverRepository handovers,
   IPhotoStorage storage,
   AccessService access,
+  BookingViews views,
   BookingService bookingService,
   ICurrentUser currentUser) : ControllerBase
 {
   [HttpGet("items/{itemId:int}/bookings")]
-  public async Task<ActionResult<IEnumerable<BookingResponse>>> GetForItem(int itemId)
+  public async Task<ActionResult<IEnumerable<BookingDetailResponse>>> GetForItem(int itemId)
   {
     await access.EnsureCanSeeItemAsync(itemId, currentUser.Id);
 
     var list = await bookings.GetByItemAsync(itemId);
-    return Ok(list.Select(BookingResponse.From));
+    return Ok(await views.DescribeAsync(list));
   }
 
   [HttpPost("items/{itemId:int}/bookings")]
@@ -36,10 +38,10 @@ public class BookingsController(
   }
 
   [HttpGet("bookings/{id:int}")]
-  public async Task<ActionResult<BookingResponse>> GetById(int id)
+  public async Task<ActionResult<BookingDetailResponse>> GetById(int id)
   {
     var booking = await access.EnsureCanSeeBookingAsync(id, currentUser.Id);
-    return BookingResponse.From(booking);
+    return (await views.DescribeAsync([booking]))[0];
   }
 
   [HttpPost("bookings/{id:int}/approve")]

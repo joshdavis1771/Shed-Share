@@ -65,4 +65,10 @@ public class EfItemRepository(ShedShareDbContext db) : IItemRepository
     db.Photos.Add(photo);
     await db.SaveChangesAsync();
   }
+
+  public async Task<IReadOnlyList<Item>> GetByIdsAsync(IEnumerable<int> ids)
+  {
+    var idList = ids.Distinct().ToList();
+    return await db.Items.AsNoTracking().Where(i => idList.Contains(i.Id)).ToListAsync();
+  }
 }

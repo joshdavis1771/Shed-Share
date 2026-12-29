@@ -173,6 +173,30 @@ public class BookingService(
     return AvailabilityChecker.GetCalendar(start, end, taken, blocked);
   }
 
+  // Items with no bookings, live offers or blocked days between 'from' and 'to'.
+  // A few queries per item: fine for a street's worth of tools (see the Redis stretch goal).
+  public async Task<IReadOnlyList<Item>> WhichAreFreeAsync(IReadOnlyList<Item> candidates, DateOnly from, DateOnly to)
+  {
+    if (to <= from)
+    {
+      throw ShedShareException.BadRequest("'freeTo' must be after 'freeFrom'.");
+    }
+
+    var wanted = new DateRange(from, to);
+    var free = new List<Item>();
+
+    foreach (var item in candidates)
+    {
+      var (_, taken, blocked) = await LoadAvailabilityAsync(item.Id);
+      if (!taken.Any(wanted.Overlaps) && !blocked.Any(wanted.Contains))
+      {
+        free.Add(item);
+      }
+    }
+
+    return free;
+  }
+
   public async Task BlockDayAsync(int itemId, string userId, DateOnly day)
   {
     var item = await GetItemAsync(itemId);

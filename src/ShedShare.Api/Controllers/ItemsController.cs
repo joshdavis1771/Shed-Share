@@ -16,11 +16,20 @@ public class ItemsController(
   ICurrentUser currentUser) : ControllerBase
 {
   [HttpGet("groups/{groupId:int}/items")]
-  public async Task<ActionResult<IEnumerable<ItemResponse>>> GetForGroup(int groupId, [FromQuery] string? category)
+  public async Task<ActionResult<IEnumerable<ItemResponse>>> GetForGroup(
+    int groupId,
+    [FromQuery] string? category,
+    [FromQuery] DateOnly? freeFrom,
+    [FromQuery] DateOnly? freeTo)
   {
     await access.EnsureMemberAsync(groupId, currentUser.Id);
 
     var list = await items.GetByGroupAsync(groupId, category);
+    if (freeFrom is { } from && freeTo is { } to)
+    {
+      list = await bookingService.WhichAreFreeAsync(list, from, to);
+    }
+
     return Ok(list.Select(ItemResponse.From));
   }
 

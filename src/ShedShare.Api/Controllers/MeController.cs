@@ -2,13 +2,19 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using ShedShare.Api.Auth;
 using ShedShare.Api.Contracts;
+using ShedShare.Api.Views;
+using ShedShare.Core.Repositories;
 using ShedShare.Infrastructure.Identity;
 
 namespace ShedShare.Api.Controllers;
 
 [ApiController]
 [Route("api/me")]
-public class MeController(UserManager<AppUser> users, ICurrentUser currentUser) : ControllerBase
+public class MeController(
+  UserManager<AppUser> users,
+  IBookingRepository bookings,
+  BookingViews views,
+  ICurrentUser currentUser) : ControllerBase
 {
   [HttpGet]
   public async Task<ActionResult<MeResponse>> Get()
@@ -29,4 +35,14 @@ public class MeController(UserManager<AppUser> users, ICurrentUser currentUser) 
     await users.UpdateAsync(user);
     return MeResponse.From(user);
   }
+
+  // Things I'm borrowing
+  [HttpGet("bookings")]
+  public async Task<ActionResult<IEnumerable<BookingDetailResponse>>> GetMyBookings() =>
+    Ok(await views.DescribeAsync(await bookings.GetByBorrowerAsync(currentUser.Id)));
+
+  // Requests for things I own
+  [HttpGet("lending")]
+  public async Task<ActionResult<IEnumerable<BookingDetailResponse>>> GetMyLending() =>
+    Ok(await views.DescribeAsync(await bookings.GetForOwnerAsync(currentUser.Id)));
 }

@@ -36,4 +36,11 @@ public class EfBookingRepository(ShedShareDbContext db) : IBookingRepository
   public async Task UpdateAsync(Booking booking) => await db.SaveChangesAsync();
 
   public async Task SaveChangesAsync() => await db.SaveChangesAsync();
+
+  // Bookings on things I own
+  public async Task<IReadOnlyList<Booking>> GetForOwnerAsync(string ownerId) =>
+    await db.Bookings.AsNoTracking()
+      .Where(b => db.Items.Any(i => i.Id == b.ItemId && i.OwnerId == ownerId))
+      .OrderByDescending(b => b.StartDate)
+      .ToListAsync();
 }
