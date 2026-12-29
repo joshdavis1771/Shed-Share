@@ -18,7 +18,8 @@ public static class DependencyInjection
   public static IServiceCollection AddInfrastructure(
     this IServiceCollection services, string connectionString, string blobConnection)
   {
-    services.AddDbContext<ShedShareDbContext>(options => options.UseSqlServer(connectionString));
+    services.AddDbContext<ShedShareDbContext>(options =>
+      options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
 
     services.AddScoped<IGroupRepository, EfGroupRepository>();
     services.AddScoped<IMembershipRepository, EfMembershipRepository>();

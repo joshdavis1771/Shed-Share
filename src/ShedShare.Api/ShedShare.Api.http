@@ -341,3 +341,9 @@ Authorization: Bearer {{arohaToken}}
 ### Rule failure: ProblemDetails 409 with a clear title
 POST {{host}}/api/bookings/1/approve
 Authorization: Bearer {{arohaToken}}
+
+### Liveness
+GET {{host}}/health
+
+### Readiness (checks the database)
+GET {{host}}/health/ready
