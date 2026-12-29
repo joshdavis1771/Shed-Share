@@ -11,12 +11,15 @@ namespace ShedShare.Api.Controllers;
 public class BookingsController(
   IBookingRepository bookings,
   IHandoverRepository handovers,
+  AccessService access,
   BookingService bookingService,
   ICurrentUser currentUser) : ControllerBase
 {
   [HttpGet("items/{itemId:int}/bookings")]
   public async Task<ActionResult<IEnumerable<BookingResponse>>> GetForItem(int itemId)
   {
+    await access.EnsureCanSeeItemAsync(itemId, currentUser.Id);
+
     var list = await bookings.GetByItemAsync(itemId);
     return Ok(list.Select(BookingResponse.From));
   }
@@ -24,6 +27,8 @@ public class BookingsController(
   [HttpPost("items/{itemId:int}/bookings")]
   public async Task<ActionResult<BookingResponse>> Create(int itemId, CreateBookingRequest request)
   {
+    await access.EnsureCanSeeItemAsync(itemId, currentUser.Id);
+
     var booking = await bookingService.RequestAsync(itemId, currentUser.Id, request.StartDate, request.EndDate);
     return CreatedAtAction(nameof(GetById), new { id = booking.Id }, BookingResponse.From(booking));
   }
@@ -31,9 +36,7 @@ public class BookingsController(
   [HttpGet("bookings/{id:int}")]
   public async Task<ActionResult<BookingResponse>> GetById(int id)
   {
-    var booking = await bookings.GetByIdAsync(id);
-    if (booking is null) return NotFound();
-
+    var booking = await access.EnsureCanSeeBookingAsync(id, currentUser.Id);
     return BookingResponse.From(booking);
   }
 
@@ -57,6 +60,8 @@ public class BookingsController(
   [HttpGet("bookings/{id:int}/handovers")]
   public async Task<ActionResult<IEnumerable<HandoverResponse>>> GetHandovers(int id)
   {
+    await access.EnsureCanSeeBookingAsync(id, currentUser.Id);
+
     var list = await handovers.GetForBookingAsync(id);
     return Ok(list.Select(HandoverResponse.From));
   }

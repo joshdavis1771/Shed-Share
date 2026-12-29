@@ -39,6 +39,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, ClaimsCurrentUser>();
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<AccessService>();
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<WaitlistService>();
 builder.Services.AddScoped<SweepService>();
