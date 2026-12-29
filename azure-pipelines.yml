@@ -1,0 +1,244 @@
+trigger:
+  branches:
+    include: [main]
+
+# Pull requests run only the build and test stage
+pr:
+  branches:
+    include: [main]
+
+variables:
+  - group: shedshare-dev # apiBaseUrl
+  - name: serviceConnection
+    value: shedshare-azure
+  - name: environmentName
+    value: shedshare-dev
+
+resources:
+  containers:
+    # A throwaway SQL Server for the integration tests; it only lives for the test job
+    - container: mssql
+      image: mcr.microsoft.com/mssql/server:2022-latest
+      ports:
+        - 1433:1433
+      env:
+        ACCEPT_EULA: Y
+        MSSQL_SA_PASSWORD: Ci_Only_Passw0rd!
+
+stages:
+  - stage: Build
+    displayName: Build and test
+    jobs:
+      - job: Api
+        pool:
+          vmImage: ubuntu-latest
+        services:
+          mssql: mssql
+        steps:
+          - task: UseDotNet@2
+            inputs:
+              packageType: sdk
+              version: 10.0.x
+
+          - script: dotnet restore
+            displayName: Restore
+
+          - script: dotnet build --no-restore --configuration Release
+            displayName: Build
+
+          - script: |
+              for i in $(seq 1 30); do
+                (echo > /dev/tcp/localhost/1433) > /dev/null 2>&1 && break
+                sleep 2
+              done
+              sleep 10
+            displayName: Wait for SQL Server
+
+          - script: >
+              dotnet test --no-build --configuration Release
+              --logger trx --results-directory $(Agent.TempDirectory)/tests
+              --collect "XPlat Code Coverage"
+            displayName: Test
+            env:
+              SHEDSHARE_TEST_DB: 'Server=localhost,1433;Database=ShedShare_Tests;User Id=sa;Password=Ci_Only_Passw0rd!;TrustServerCertificate=True'
+
+          - task: PublishTestResults@2
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: VSTest
+              testResultsFiles: '$(Agent.TempDirectory)/tests/**/*.trx'
+
+          - task: PublishCodeCoverageResults@2
+            condition: succeededOrFailed()
+            inputs:
+              summaryFileLocation: '$(Agent.TempDirectory)/tests/**/coverage.cobertura.xml'
+
+          - script: dotnet publish src/ShedShare.Api --no-build --configuration Release --output $(Build.ArtifactStagingDirectory)/api
+            displayName: Publish API
+
+          - script: |
+              dotnet tool install --global dotnet-ef --version 10.0.16
+              export PATH="$PATH:$HOME/.dotnet/tools"
+              dotnet ef migrations bundle \
+                --project src/ShedShare.Infrastructure \
+                --startup-project src/ShedShare.Api \
+                --configuration Release \
+                --self-contained --target-runtime linux-x64 \
+                --output $(Build.ArtifactStagingDirectory)/migrations/efbundle
+            displayName: Build migration bundle
+            env:
+              # Only so Program.cs can start at design time; the real connection is passed when it runs
+              ConnectionStrings__Default: 'Server=unused'
+              ConnectionStrings__Blobs: 'UseDevelopmentStorage=true'
+
+          - publish: $(Build.ArtifactStagingDirectory)/api
+            artifact: api
+          - publish: $(Build.ArtifactStagingDirectory)/migrations
+            artifact: migrations
+
+      - job: Web
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - task: NodeTool@0
+            inputs:
+              versionSpec: 24.x
+
+          - script: npm ci
+            workingDirectory: web
+            displayName: Install
+
+          - script: npm test
+            workingDirectory: web
+            displayName: Test
+
+          - script: npm run build
+            workingDirectory: web
+            displayName: Build
+            env:
+              VITE_API_BASE_URL: $(apiBaseUrl)
+
+          - publish: web/dist
+            artifact: web
+
+  - stage: Infrastructure
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'), ne(variables['Build.Reason'], 'PullRequest'))
+    jobs:
+      - job: Plan
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - template: pipelines/terraform-install.yml
+
+          - task: AzureCLI@2
+            displayName: terraform init, validate, plan
+            inputs:
+              azureSubscription: ${{ variables.serviceConnection }}
+              scriptType: bash
+              scriptLocation: inlineScript
+              addSpnToEnvironment: true
+              workingDirectory: infra
+              inlineScript: |
+                set -euo pipefail
+                source $(Build.SourcesDirectory)/pipelines/arm-env.sh
+                terraform init -input=false -backend-config=envs/dev.backend.hcl
+                terraform validate
+                terraform plan -input=false -var-file=envs/dev.tfvars -out=tfplan
+
+          - publish: infra
+            artifact: tfplan
+
+      # Waits for your approval on the shedshare-dev environment, then applies exactly the plan you saw
+      - deployment: Apply
+        dependsOn: Plan
+        pool:
+          vmImage: ubuntu-latest
+        environment: ${{ variables.environmentName }}
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - download: current
+                  artifact: tfplan
+                - template: pipelines/terraform-install.yml
+
+                - task: AzureCLI@2
+                  displayName: terraform apply
+                  inputs:
+                    azureSubscription: ${{ variables.serviceConnection }}
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    addSpnToEnvironment: true
+                    workingDirectory: $(Pipeline.Workspace)/tfplan
+                    inlineScript: |
+                      set -euo pipefail
+                      source $(Build.SourcesDirectory)/pipelines/arm-env.sh
+                      terraform init -input=false -backend-config=envs/dev.backend.hcl
+                      terraform apply -input=false tfplan
+
+  - stage: Deploy
+    dependsOn: Infrastructure
+    condition: succeeded()
+    jobs:
+      - job: Deploy
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+          - download: current
+            artifact: api
+          - download: current
+            artifact: migrations
+          - download: current
+            artifact: web
+          - template: pipelines/terraform-install.yml
+
+          - task: AzureCLI@2
+            displayName: Run migrations and read deploy targets
+            inputs:
+              azureSubscription: ${{ variables.serviceConnection }}
+              scriptType: bash
+              scriptLocation: inlineScript
+              addSpnToEnvironment: true
+              workingDirectory: infra
+              inlineScript: |
+                set -euo pipefail
+                source $(Build.SourcesDirectory)/pipelines/arm-env.sh
+                terraform init -input=false -backend-config=envs/dev.backend.hcl
+
+                RESOURCE_GROUP=$(terraform output -raw resource_group_name)
+                KEY_VAULT=$(terraform output -raw key_vault_name)
+                STATIC_APP=$(terraform output -raw static_web_app_name)
+                echo "##vso[task.setvariable variable=webAppName]$(terraform output -raw web_app_name)"
+                echo "##vso[task.setvariable variable=apiHost]$(terraform output -raw api_host)"
+
+                # Migrations, using the connection string from Key Vault
+                CONNECTION=$(az keyvault secret show --vault-name "$KEY_VAULT" --name db-connection --query value -o tsv)
+                export ConnectionStrings__Default='Server=unused' ConnectionStrings__Blobs='UseDevelopmentStorage=true'
+                chmod +x $(Pipeline.Workspace)/migrations/efbundle
+                $(Pipeline.Workspace)/migrations/efbundle --connection "$CONNECTION"
+
+                SWA_TOKEN=$(az staticwebapp secrets list --name "$STATIC_APP" --resource-group "$RESOURCE_GROUP" --query properties.apiKey -o tsv)
+                echo "##vso[task.setvariable variable=swaToken;issecret=true]$SWA_TOKEN"
+
+          - task: AzureWebApp@1
+            displayName: Deploy API to App Service
+            inputs:
+              azureSubscription: ${{ variables.serviceConnection }}
+              appType: webAppLinux
+              appName: $(webAppName)
+              package: $(Pipeline.Workspace)/api
+
+          - task: AzureStaticWebApp@0
+            displayName: Deploy web to Static Web Apps
+            inputs:
+              azure_static_web_apps_api_token: $(swaToken)
+              cwd: $(Pipeline.Workspace)/web
+              app_location: /
+              skip_app_build: true
+              skip_api_build: true
+
+          - script: curl --fail --silent --show-error --retry 10 --retry-delay 15 --retry-all-errors https://$(apiHost)/health/ready
+            displayName: Smoke test
