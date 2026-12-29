@@ -42,3 +42,9 @@ variable "seed_demo_data" {
   type        = bool
   default     = true
 }
+
+variable "alert_email" {
+  description = "Where alerts are emailed. Set it as TF_VAR_alert_email so your address stays out of the public repo."
+  type        = string
+  default     = null
+}

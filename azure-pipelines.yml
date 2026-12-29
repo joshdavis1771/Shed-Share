@@ -142,6 +142,7 @@ stages:
               inlineScript: |
                 set -euo pipefail
                 source $(Build.SourcesDirectory)/pipelines/arm-env.sh
+                export TF_VAR_alert_email='$(alertEmail)'
                 terraform init -input=false -backend-config=envs/dev.backend.hcl
                 terraform validate
                 terraform plan -input=false -var-file=envs/dev.tfvars -out=tfplan
