@@ -19,4 +19,7 @@ public class EfBookingRepository(ShedShareDbContext db) : IBookingRepository
     db.Bookings.Add(booking);
     await db.SaveChangesAsync();
   }
+
+  // GetByIdAsync returns a tracked booking, so saving picks up its changes
+  public async Task UpdateAsync(Booking booking) => await db.SaveChangesAsync();
 }

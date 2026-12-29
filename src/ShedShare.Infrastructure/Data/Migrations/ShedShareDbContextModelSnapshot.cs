@@ -22,6 +22,19 @@ namespace ShedShare.Infrastructure.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("ShedShare.Core.Entities.BlockedDay", b =>
+                {
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.HasKey("ItemId", "Day");
+
+                    b.ToTable("BlockedDays");
+                });
+
             modelBuilder.Entity("ShedShare.Core.Entities.Booking", b =>
                 {
                     b.Property<int>("Id")
@@ -150,6 +163,15 @@ namespace ShedShare.Infrastructure.Data.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Memberships");
+                });
+
+            modelBuilder.Entity("ShedShare.Core.Entities.BlockedDay", b =>
+                {
+                    b.HasOne("ShedShare.Core.Entities.Item", null)
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ShedShare.Core.Entities.Booking", b =>

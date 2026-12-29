@@ -9,4 +9,8 @@ public interface IItemRepository
   Task AddAsync(Item item);
   Task UpdateAsync(Item item);
   Task DeleteAsync(Item item);
+
+  Task<IReadOnlyList<DateOnly>> GetBlockedDaysAsync(int itemId);
+  Task AddBlockedDayAsync(BlockedDay blockedDay);
+  Task RemoveBlockedDayAsync(int itemId, DateOnly day);
 }

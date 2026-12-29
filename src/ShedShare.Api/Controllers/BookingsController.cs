@@ -1,0 +1,50 @@
+using Microsoft.AspNetCore.Mvc;
+using ShedShare.Api.Auth;
+using ShedShare.Api.Contracts;
+using ShedShare.Core.Repositories;
+using ShedShare.Core.Services;
+
+namespace ShedShare.Api.Controllers;
+
+[ApiController]
+[Route("api")]
+public class BookingsController(
+  IBookingRepository bookings,
+  BookingService bookingService,
+  ICurrentUser currentUser) : ControllerBase
+{
+  [HttpGet("items/{itemId:int}/bookings")]
+  public async Task<ActionResult<IEnumerable<BookingResponse>>> GetForItem(int itemId)
+  {
+    var list = await bookings.GetByItemAsync(itemId);
+    return Ok(list.Select(BookingResponse.From));
+  }
+
+  [HttpPost("items/{itemId:int}/bookings")]
+  public async Task<ActionResult<BookingResponse>> Create(int itemId, CreateBookingRequest request)
+  {
+    var booking = await bookingService.RequestAsync(itemId, currentUser.Id, request.StartDate, request.EndDate);
+    return CreatedAtAction(nameof(GetById), new { id = booking.Id }, BookingResponse.From(booking));
+  }
+
+  [HttpGet("bookings/{id:int}")]
+  public async Task<ActionResult<BookingResponse>> GetById(int id)
+  {
+    var booking = await bookings.GetByIdAsync(id);
+    if (booking is null) return NotFound();
+
+    return BookingResponse.From(booking);
+  }
+
+  [HttpPost("bookings/{id:int}/approve")]
+  public async Task<ActionResult<BookingResponse>> Approve(int id) =>
+    BookingResponse.From(await bookingService.ApproveAsync(id, currentUser.Id));
+
+  [HttpPost("bookings/{id:int}/decline")]
+  public async Task<ActionResult<BookingResponse>> Decline(int id) =>
+    BookingResponse.From(await bookingService.DeclineAsync(id, currentUser.Id));
+
+  [HttpPost("bookings/{id:int}/cancel")]
+  public async Task<ActionResult<BookingResponse>> Cancel(int id) =>
+    BookingResponse.From(await bookingService.CancelAsync(id, currentUser.Id));
+}

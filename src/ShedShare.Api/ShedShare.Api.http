@@ -95,3 +95,67 @@ GET {{host}}/api/groups/1/items?category=camping
 X-User-Id: aroha
 ### Seeded: bookings on the extension ladder
 GET {{host}}/api/items/1/bookings
+
+### Calendar for item 1, the next 60 days
+GET {{host}}/api/items/1/availability
+
+### Too long: the ladder allows 3 days (400)
+POST {{host}}/api/items/1/bookings
+Content-Type: application/json
+X-User-Id: ben
+
+{
+  "startDate": "{{$localDatetime "YYYY-MM-DD" 20 d}}",
+  "endDate": "{{$localDatetime "YYYY-MM-DD" 25 d}}"
+}
+
+### Own item: aroha owns item 1 (400)
+POST {{host}}/api/items/1/bookings
+Content-Type: application/json
+X-User-Id: aroha
+
+{
+  "startDate": "{{$localDatetime "YYYY-MM-DD" 20 d}}",
+  "endDate": "{{$localDatetime "YYYY-MM-DD" 21 d}}"
+}
+
+### Taken: overlaps the seeded booking 5-7 days from now (409)
+POST {{host}}/api/items/1/bookings
+Content-Type: application/json
+X-User-Id: ben
+
+{
+  "startDate": "{{$localDatetime "YYYY-MM-DD" 6 d}}",
+  "endDate": "{{$localDatetime "YYYY-MM-DD" 8 d}}"
+}
+
+### Back to back: picks up on the day the seeded booking comes back (201)
+POST {{host}}/api/items/1/bookings
+Content-Type: application/json
+X-User-Id: ben
+
+{
+  "startDate": "{{$localDatetime "YYYY-MM-DD" 7 d}}",
+  "endDate": "{{$localDatetime "YYYY-MM-DD" 9 d}}"
+}
+
+### Not the owner, so can't approve (403)
+POST {{host}}/api/bookings/13/approve
+X-User-Id: grace
+
+### Ben owns the step ladder, so he can approve it
+POST {{host}}/api/bookings/13/approve
+X-User-Id: ben
+
+### Approving twice isn't a valid step (409)
+POST {{host}}/api/bookings/13/approve
+X-User-Id: ben
+
+### Aroha blocks out a day 30 days from now
+POST {{host}}/api/items/1/blocked-days
+Content-Type: application/json
+X-User-Id: aroha
+
+{
+  "day": "{{$localDatetime "YYYY-MM-DD" 30 d}}"
+}
