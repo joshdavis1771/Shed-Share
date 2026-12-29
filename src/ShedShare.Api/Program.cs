@@ -17,7 +17,10 @@ builder.Services
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddOpenApi();
 
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options =>
+  options.CustomizeProblemDetails = context =>
+    context.ProblemDetails.Instance ??=
+      $"{context.HttpContext.Request.Method} {context.HttpContext.Request.Path}");
 builder.Services.AddExceptionHandler<ShedShareExceptionHandler>();
 
 builder.Services.AddHttpContextAccessor();
@@ -37,6 +40,7 @@ builder.Services.AddInfrastructure(connectionString);
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseStatusCodePages(); // empty 404s and 405s get a ProblemDetails body too
 
 if (app.Environment.IsDevelopment())
 {

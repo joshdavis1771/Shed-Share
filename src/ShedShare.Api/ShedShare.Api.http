@@ -246,3 +246,10 @@ X-User-Id: aroha
   "maxDays": 0,
   "autoApprove": false
 }
+
+### Unknown route: ProblemDetails 404
+GET {{host}}/api/nothing-here
+
+### Rule failure: ProblemDetails 409 with a clear title
+POST {{host}}/api/bookings/1/approve
+X-User-Id: aroha
