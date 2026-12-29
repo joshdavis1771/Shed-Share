@@ -87,7 +87,7 @@ public static class DevSeeder
         EndDate = end,
         Status = status,
         ReturnedAt = status == BookingStatus.Returned
-          ? new DateTimeOffset(end.AddDays(returnedDaysLate).ToDateTime(new TimeOnly(17, 0)), TimeSpan.Zero)
+          ? new DateTimeOffset(end.AddDays(returnedDaysLate).ToDateTime(new TimeOnly(17, 0)))
           : null,
       };
     }

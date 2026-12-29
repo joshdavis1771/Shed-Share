@@ -231,3 +231,6 @@ X-User-Id: ben
 {
   "newEndDate": "{{$localDatetime "YYYY-MM-DD" 8 d}}"
 }
+
+### Ben's lending record (one late return in the seed data)
+GET {{host}}/api/members/ben/record

@@ -44,6 +44,11 @@ public class Booking
   public bool IsPastReturnDay(DateOnly today) =>
     Status == BookingStatus.PickedUp && today > EndDate;
 
+  // Judged by the local date it came back, not UTC
+  public bool WasReturnedLate(TimeZoneInfo zone) =>
+    ReturnedAt is { } at
+    && DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, zone).DateTime) > EndDate;
+
   private void MoveTo(BookingStatus next)
   {
     if (!BookingTransitions.IsAllowed(Status, next))
