@@ -329,8 +329,8 @@ _Coming in Stage 9. I'll add the item catalogue, the availability calendar, the 
 ### 1. Clone and start the database
 
 ```sh
-git clone https://github.com/<your-username>/shed-share.git
-cd shed-share
+git clone https://github.com/joshdavis1771/Shed-Share.git
+cd Shed-Share
 docker compose up -d
 ```
 
@@ -430,8 +430,8 @@ terraform destroy -var-file=envs/dev.tfvars
 
 I'm building this in stages, with each stage ending in something that runs.
 
-- [ ] **Stage 1: API skeleton.** .NET 10 solution and projects, `Group`, `Item` and `Booking` entities, CRUD controllers, OpenAPI document. In-memory data to start
-- [ ] **Stage 2: SQL Server and EF Core.** Docker Compose for SQL Server, `DbContext`, first migration, seed data, then memberships and invite codes
+- [x] **Stage 1: API skeleton.** .NET 10 solution and projects, `Group`, `Item` and `Booking` entities, CRUD controllers, OpenAPI document. In-memory data to start
+- [x] **Stage 2: SQL Server and EF Core.** Docker Compose for SQL Server, `DbContext`, first migration, seed data, then memberships and invite codes
 - [ ] **Stage 3: Availability and bookings.** The overlap check, blocked days and borrowing limits in plain C#, with unit tests for the edge cases, then the booking steps from request to return
 - [ ] **Stage 4: Waiting list, extensions and overdue.** Offers that expire and pass along, extension checks, and the `BackgroundService` that marks bookings overdue. Unit tests for each, using a fake clock so time can be moved forward in tests
 - [ ] **Stage 5: Validation, errors and integration tests.** FluentValidation, `ProblemDetails` errors, `WebApplicationFactory` tests against a test database, including two bookings racing for the same dates
