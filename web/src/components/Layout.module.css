@@ -15,7 +15,7 @@
 .brand { font-size: 1.2rem; margin-right: 0.5rem; }
 
 .user { display: flex; gap: 0.75rem; align-items: center; }
-.user button.secondary { color: white; border-color: white; }
+.user button:global(.secondary) { color: white; border-color: white; }
 
 /* The page's dark green ring would vanish on the green header */
 .header :focus-visible { outline-color: white; }
