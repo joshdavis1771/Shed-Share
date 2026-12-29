@@ -35,7 +35,7 @@
   <a href="#roadmap">Roadmap</a>
 </p>
 
-> **Status:** in progress. I'm building this in stages (see the [roadmap](#roadmap)). Nothing below is deployed yet, and the live demo link will go here once Stage 8 is done.
+> **Status:** in progress. I'm building this in stages (see the [roadmap](#roadmap)). The API, the front end and their tests all run locally. The Terraform and pipeline are written but nothing is deployed yet, so the live demo link will go here once Stage 8 is done.
 
 ---
 
@@ -139,7 +139,7 @@ The interesting part of this project is the rules, not the screens:
 | Runtime                | **.NET 10 (LTS)**                                                                        | The current long-term support release, used for the API, the background job and all the tests                                                                                                                    |
 | API                    | **C# 14, ASP.NET Core**, controllers                                                     | Controllers follow the MVC pattern and keep each resource's endpoints together. Strong typing and dependency injection are built in                                                                              |
 | Data access            | **Entity Framework Core**                                                                | Code-first models and migrations, LINQ queries, and the same code runs against local SQL Server and Azure SQL                                                                                                    |
-| Database               | **SQL Server** (Docker locally), **Azure SQL Database** in the cloud                     | The data is relational: items belong to owners and groups, bookings join a borrower to an item for a date range, and hand-overs belong to bookings. A check on overlapping date ranges runs inside a transaction |
+| Database               | **SQL Server** (Docker locally), **Azure SQL Database** (Basic) in the cloud                   | The data is relational: items belong to owners and groups, bookings join a borrower to an item for a date range, and hand-overs belong to bookings. A check on overlapping date ranges runs inside a transaction |
 | Background work        | **.NET `BackgroundService`** hosted in the API                                           | Checks once an hour for bookings that have gone overdue or waiting-list offers that have expired                                                                                                                 |
 | Auth                   | **ASP.NET Core Identity** with bearer tokens                                             | Built into the framework, stores users in the same database, and works with a separate front end                                                                                                                 |
 | Validation             | **FluentValidation**                                                                     | Keeps rules like "a booking can't be longer than the item's limit" out of the controllers and easy to test                                                                                                       |
@@ -191,6 +191,7 @@ shed-share/
 │   └── envs/dev.tfvars
 ├── docker-compose.yml             # local SQL Server and Azurite (local Blob Storage)
 ├── azure-pipelines.yml            # Azure DevOps pipeline
+├── pipelines/                     # shared pipeline steps
 └── ShedShare.slnx
 ```
 
@@ -289,22 +290,28 @@ erDiagram
 
 ## API overview
 
-All endpoints sit under `/api` and need a signed-in user, except sign-up and sign-in. The full list is in the OpenAPI document at `/openapi/v1.json` when the API runs in development.
+All endpoints sit under `/api` and need a signed-in user, except sign-up and sign-in (`/health` and `/health/ready` are open too, for monitoring). The full list is in the OpenAPI document at `/openapi/v1.json` when the API runs in development.
 
 | Method               | Route                                               | What it does                                                        |
 | -------------------- | --------------------------------------------------- | ------------------------------------------------------------------- |
 | `POST`               | `/api/auth/register`, `/api/auth/login`             | Create an account, sign in                                          |
+| `GET` `PUT`          | `/api/me`                                           | Your account and display name                                       |
+| `GET`                | `/api/me/bookings`, `/api/me/lending`               | What you're borrowing, and requests for your things                 |
 | `GET` `POST`         | `/api/groups`                                       | List your groups or create one                                      |
 | `POST`               | `/api/groups/join`                                  | Join a group with its invite code                                   |
+| `GET`                | `/api/groups/{id}/members`                          | List a group's members                                              |
+| `PUT` `DELETE`       | `/api/groups/{id}/members/{userId}`                 | Mark a member as trusted, or remove them (admin only)               |
 | `GET` `POST`         | `/api/groups/{id}/items`                            | List a group's items (filter by category and free dates) or add one |
 | `GET` `PUT` `DELETE` | `/api/items/{id}`                                   | Read, update or remove an item (owner only for changes)             |
 | `GET`                | `/api/items/{id}/availability`                      | Free and booked days for a date range                               |
+| `POST` `DELETE`      | `/api/items/{id}/blocked-days`                      | Block out a day, or free it again (`/{day}`; owner only)            |
 | `POST`               | `/api/items/{id}/photos/upload-link`                | Get a short-lived link to upload a photo                            |
 | `POST`               | `/api/items/{id}/bookings`                          | Request a booking                                                   |
 | `POST`               | `/api/bookings/{id}/approve`, `/decline`, `/cancel` | Change a booking's status                                           |
 | `POST`               | `/api/bookings/{id}/handover`                       | Confirm a pick-up or return, with a note or photo                   |
 | `POST`               | `/api/bookings/{id}/extend`                         | Ask for more days                                                   |
 | `POST` `DELETE`      | `/api/items/{id}/waitlist`                          | Join or leave the waiting list                                      |
+| `POST`               | `/api/items/{id}/waitlist/claim`                    | Take up the slot you've been offered                                |
 | `GET`                | `/api/members/{id}/record`                          | A member's lending record                                           |
 
 Errors come back as standard `ProblemDetails` JSON with a clear message, for example a `400` for a booking longer than the item allows, a `403` when someone who isn't the owner tries to approve, or a `409` when the dates were taken a moment before.
@@ -313,7 +320,12 @@ Errors come back as standard `ProblemDetails` JSON with a clear message, for exa
 
 ## Screenshots
 
-_Coming in Stage 9. I'll add the item catalogue, the availability calendar, the booking screen and a lending record here once the front end is built._
+| | |
+|---|---|
+| ![A group's catalogue, filtered to garden tools that are free on the chosen days](docs/screenshots/catalogue.png) | ![The availability calendar with a pick-up and return day chosen](docs/screenshots/calendar.png) |
+| **Catalogue.** Filter by category and by the days you need it | **Calendar.** Free, booked and blocked days, usable with the arrow keys |
+| ![An owner's view of a request, showing the borrower's lending record](docs/screenshots/booking.png) | ![A confirmed pick-up with a condition note and photo](docs/screenshots/handover.png) |
+| **Request.** The owner sees the borrower's record before approving | **Hand-over.** Both people confirm, with a note and photo |
 
 ---
 
@@ -331,10 +343,11 @@ _Coming in Stage 9. I'll add the item catalogue, the availability calendar, the 
 ```sh
 git clone https://github.com/joshdavis1771/Shed-Share.git
 cd Shed-Share
+cp .env.example .env      # then set your own SA_PASSWORD
 docker compose up -d
 ```
 
-`docker-compose.yml` starts SQL Server 2022 on port 1433 and Azurite (a local copy of Azure Blob Storage) on port 10000. The SA password comes from a local `.env` file (copy `.env.example` to `.env` and set your own), which is in `.gitignore`.
+`docker-compose.yml` starts SQL Server 2022 on port 1433 and Azurite (a local copy of Azure Blob Storage) on port 10000. The SA password comes from a local `.env` file, which is in `.gitignore`.
 
 ### 2. Configure and run the API
 
@@ -343,10 +356,10 @@ cd src/ShedShare.Api
 dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost,1433;Database=ShedShare;User Id=sa;Password=<your-local-password>;TrustServerCertificate=True"
 dotnet user-secrets set "ConnectionStrings:Blobs" "UseDevelopmentStorage=true"
 dotnet ef database update --project ../ShedShare.Infrastructure
-dotnet watch
+dotnet watch --launch-profile https
 ```
 
-The API runs at `https://localhost:5001`. In development it seeds one group, 8 demo members, about 25 items and a mix of past, current and overdue bookings, so the calendar and lending records have something to show.
+The API runs at `https://localhost:5001`. In development it seeds one group, 8 demo members, about 25 items and a mix of past, current and overdue bookings, so the calendar and lending records have something to show. Sign in as `aroha@shedshare.test` (the group's admin) or `ben@shedshare.test` with the password `ShedShare-demo1`.
 
 ### 3. Run the front end
 
@@ -361,9 +374,14 @@ Open `http://localhost:5173`. Vite proxies `/api` calls to the local API.
 ### 4. Run the tests
 
 ```sh
-dotnet test            # from the repo root
-cd web && npm test     # front end tests
+set -a && source .env && set +a   # the API tests need SA_PASSWORD
+dotnet test                       # from the repo root
+cd web && npm test                # front end tests
 ```
+
+The API tests run against a separate `ShedShare_Tests` database on the same SQL Server, which is dropped and rebuilt every run. They include two people racing for the same days, five rounds in a row.
+
+**Accessibility:** axe checks run with the front end tests on the main screens, and the calendar works with the keyboard alone.
 
 ---
 
@@ -377,7 +395,7 @@ The cloud environment is defined in `infra/` and deployed by `azure-pipelines.ym
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------- |
 | Resource group                                         | Holds everything for one environment, so it can be removed in one go                  |
 | App Service plan (Linux, B1) and Web App               | Runs the .NET API and its background service                                          |
-| Azure SQL server and database (serverless, free offer) | The production database                                                               |
+| Azure SQL server and database (Basic)                  | The production database                                                               |
 | Storage account with a Blob container                  | Item and condition photos                                                             |
 | Static Web App (free tier)                             | Hosts the React build                                                                 |
 | Key Vault                                              | Stores the database connection string; the Web App reads it with its managed identity |
@@ -389,7 +407,9 @@ The Web App's managed identity is also given access to the Blob container, so no
 
 1. Create a storage account and container for Terraform state (one `az` CLI script, in `infra/bootstrap.sh`)
 2. In Azure DevOps, create a project, import this repo (or connect it to GitHub), and add an **Azure Resource Manager service connection** using workload identity federation, so no client secret is stored
-3. Add a pipeline variable group for the environment name and region (`australiaeast`, the closest Azure region to NZ)
+3. Give that connection's identity the **Role Based Access Control Administrator** role on the subscription, since Terraform creates role assignments
+4. Add an environment named `shedshare-dev` with an approval check, and a variable group with the same name holding `apiBaseUrl` (the `api_url` Terraform output) and `alertEmail`
+5. Set your own `name_suffix` in `infra/envs/dev.tfvars` and the state account name in `infra/envs/dev.backend.hcl`
 
 ### The pipeline
 
@@ -410,14 +430,18 @@ push to main
          run EF Core migrations against Azure SQL (migration bundle)
          deploy the API to App Service
          deploy the web build to Static Web Apps
-         smoke test: GET /health returns 200
+         smoke test: GET /health/ready returns 200
 ```
 
 Pull requests run only the build and test stage.
 
 ### Cost and clean-up
 
-The setup is chosen to stay inside Azure's free offers where it can (Static Web Apps free tier, Azure SQL Database free offer). The App Service B1 plan and photo storage have a small monthly cost. To remove everything:
+The setup is chosen to stay inside Azure's free offers where it can (the Static Web Apps free tier). The App Service B1 plan, the SQL database and photo storage have a small monthly cost.
+
+The database is on the Basic tier rather than the serverless free offer. The hourly overdue check would wake a serverless database before it ever reached its one-hour auto-pause, so it would use up the free compute. Moving the checker into a timer-triggered Azure Function (a [stretch goal](#stretch-goals)) is the way back to serverless.
+
+To remove everything:
 
 ```sh
 cd infra
@@ -437,8 +461,8 @@ I'm building this in stages, with each stage ending in something that runs.
 - [x] **Stage 5: Validation, errors and integration tests.** FluentValidation, `ProblemDetails` errors, `WebApplicationFactory` tests against a test database, including two bookings racing for the same dates
 - [x] **Stage 6: Accounts, roles and photos.** ASP.NET Core Identity, bearer tokens, group and owner checks, photo uploads to Blob Storage (Azurite locally), a test proving a non-member can't see a group's items
 - [x] **Stage 7: React front end.** Sign in, join a group, browse items, the availability calendar, request and manage bookings, hand-over screens, lending records
-- [ ] **Stage 8: Azure with Terraform and Azure DevOps.** Write the Terraform, deploy once from my machine, then move build, Terraform and deploy into `azure-pipelines.yml` with an approval gate. Add the live link to the top of this README
-- [ ] **Stage 9: Polish.** Screenshots in this README, Application Insights alerts for errors, accessibility check on the front end
+- [ ] **Stage 8: Azure with Terraform and Azure DevOps.** Write the Terraform, deploy once from my machine, then move build, Terraform and deploy into `azure-pipelines.yml` with an approval gate. Add the live link to the top of this README. _The Terraform and pipeline are written and validate; the first deploy is still to do_
+- [ ] **Stage 9: Polish.** Screenshots in this README, Application Insights alerts for errors, accessibility check on the front end. _Done apart from checking the alerts and accessibility on the live site_
 
 ### Stretch goals
 
