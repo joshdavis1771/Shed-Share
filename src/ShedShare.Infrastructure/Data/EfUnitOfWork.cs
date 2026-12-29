@@ -33,7 +33,13 @@ public class EfUnitOfWork(ShedShareDbContext db) : IUnitOfWork
       throw ShedShareException.Conflict("Someone else booked those days at the same moment. Please pick again.");
     }
   }
-  private static bool IsDeadlock(Exception ex) =>
-    ex is SqlException { Number: DeadlockErrorNumber }
-    || ex.InnerException is SqlException { Number: DeadlockErrorNumber };
+  // EF wraps the SqlException, sometimes more than once, so look all the way down
+  private static bool IsDeadlock(Exception? ex)
+  {
+    for (; ex is not null; ex = ex.InnerException)
+    {
+      if (ex is SqlException { Number: DeadlockErrorNumber }) return true;
+    }
+    return false;
+  }
 }

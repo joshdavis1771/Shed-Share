@@ -434,7 +434,7 @@ I'm building this in stages, with each stage ending in something that runs.
 - [x] **Stage 2: SQL Server and EF Core.** Docker Compose for SQL Server, `DbContext`, first migration, seed data, then memberships and invite codes
 - [x] **Stage 3: Availability and bookings.** The overlap check, blocked days and borrowing limits in plain C#, with unit tests for the edge cases, then the booking steps from request to return
 - [x] **Stage 4: Waiting list, extensions and overdue.** Offers that expire and pass along, extension checks, and the `BackgroundService` that marks bookings overdue. Unit tests for each, using a fake clock so time can be moved forward in tests
-- [ ] **Stage 5: Validation, errors and integration tests.** FluentValidation, `ProblemDetails` errors, `WebApplicationFactory` tests against a test database, including two bookings racing for the same dates
+- [x] **Stage 5: Validation, errors and integration tests.** FluentValidation, `ProblemDetails` errors, `WebApplicationFactory` tests against a test database, including two bookings racing for the same dates
 - [ ] **Stage 6: Accounts, roles and photos.** ASP.NET Core Identity, bearer tokens, group and owner checks, photo uploads to Blob Storage (Azurite locally), a test proving a non-member can't see a group's items
 - [ ] **Stage 7: React front end.** Sign in, join a group, browse items, the availability calendar, request and manage bookings, hand-over screens, lending records
 - [ ] **Stage 8: Azure with Terraform and Azure DevOps.** Write the Terraform, deploy once from my machine, then move build, Terraform and deploy into `azure-pipelines.yml` with an approval gate. Add the live link to the top of this README
