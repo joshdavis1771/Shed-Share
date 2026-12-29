@@ -21,6 +21,7 @@ builder.Services.AddScoped<ICurrentUser, HeaderCurrentUser>();
 // The real clock. Tests swap in a fake one.
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<BookingService>();
+builder.Services.AddScoped<WaitlistService>();
 
 var connectionString = builder.Configuration.GetConnectionString("Default")
   ?? throw new InvalidOperationException(

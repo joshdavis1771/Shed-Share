@@ -203,6 +203,46 @@ namespace ShedShare.Infrastructure.Data.Migrations
                     b.ToTable("Memberships");
                 });
 
+            modelBuilder.Entity("ShedShare.Core.Entities.WaitlistEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("OfferExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OfferExpiresAt");
+
+                    b.HasIndex("ItemId", "Position");
+
+                    b.HasIndex("ItemId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("WaitlistEntries");
+                });
+
             modelBuilder.Entity("ShedShare.Core.Entities.BlockedDay", b =>
                 {
                     b.HasOne("ShedShare.Core.Entities.Item", null)
@@ -244,6 +284,15 @@ namespace ShedShare.Infrastructure.Data.Migrations
                     b.HasOne("ShedShare.Core.Entities.Group", null)
                         .WithMany("Memberships")
                         .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ShedShare.Core.Entities.WaitlistEntry", b =>
+                {
+                    b.HasOne("ShedShare.Core.Entities.Item", null)
+                        .WithMany()
+                        .HasForeignKey("ItemId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

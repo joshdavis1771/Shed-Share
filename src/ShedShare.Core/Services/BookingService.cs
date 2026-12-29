@@ -3,6 +3,7 @@ using ShedShare.Core.Entities;
 using ShedShare.Core.Exceptions;
 using ShedShare.Core.Repositories;
 using ShedShare.Core.Time;
+using ShedShare.Core.Waitlist;
 
 namespace ShedShare.Core.Services;
 
@@ -11,37 +12,42 @@ public class BookingService(
   IBookingRepository bookings,
   IMembershipRepository memberships,
   IHandoverRepository handovers,
+  IWaitlistRepository waitlist,
+  WaitlistService waitlistService,
   IUnitOfWork unitOfWork,
   TimeProvider clock)
 {
   public Task<Booking> RequestAsync(int itemId, string borrowerId, DateOnly start, DateOnly end) =>
     unitOfWork.InSerializableTransactionAsync(async () =>
     {
-      var item = await GetItemAsync(itemId);
-      var existing = await bookings.GetByItemAsync(itemId);
-      var blocked = await items.GetBlockedDaysAsync(itemId);
+      var (item, taken, blocked) = await LoadAvailabilityAsync(itemId);
 
       AvailabilityChecker
-        .Check(item, borrowerId, start, end, clock.Today(),
-          AvailabilityChecker.TakenRanges(existing), blocked)
+        .Check(item, borrowerId, start, end, clock.Today(), taken, blocked)
         .ThrowIfRefused();
 
-      var booking = new Booking
-      {
-        ItemId = item.Id,
-        BorrowerId = borrowerId,
-        StartDate = start,
-        EndDate = end,
-      };
+      return await CreateBookingAsync(item, borrowerId, start, end);
+    });
 
-      // Auto-approve only for people the group marks as trusted
-      if (item.AutoApprove && await IsTrustedAsync(item.GroupId, borrowerId))
+  // The person with a live offer takes it up
+  public Task<Booking> ClaimOfferAsync(int itemId, string userId) =>
+    unitOfWork.InSerializableTransactionAsync(async () =>
+    {
+      var entry = await waitlist.GetAsync(itemId, userId)
+        ?? throw ShedShareException.NotFound("You're not on the waiting list for this item.");
+
+      if (!entry.OfferIsActive(clock.GetUtcNow()))
       {
-        booking.Approve();
+        throw ShedShareException.Conflict("You don't have an offer for this item right now, or it has expired.");
       }
 
-      await bookings.AddAsync(booking);
-      return booking;
+      var (item, taken, blocked) = await LoadAvailabilityAsync(itemId, exceptEntryId: entry.Id);
+      AvailabilityChecker
+        .Check(item, userId, entry.StartDate, entry.EndDate, clock.Today(), taken, blocked)
+        .ThrowIfRefused();
+
+      await waitlist.RemoveAsync(entry);
+      return await CreateBookingAsync(item, userId, entry.StartDate, entry.EndDate);
     });
 
   public async Task<Booking> ApproveAsync(int bookingId, string userId)
@@ -61,6 +67,7 @@ public class BookingService(
 
     booking.Decline();
     await bookings.UpdateAsync(booking);
+    await waitlistService.OfferFreedSlotsAsync(item.Id);
     return booking;
   }
 
@@ -72,12 +79,12 @@ public class BookingService(
       throw ShedShareException.Forbidden("Only the borrower or the owner can cancel a booking.");
     }
 
-    booking.Cancel(); // refused once the item has been picked up
+    booking.Cancel();
     await bookings.UpdateAsync(booking);
+    await waitlistService.OfferFreedSlotsAsync(item.Id);
     return booking;
   }
 
-  // Owner and borrower each confirm. When both have, the booking moves on.
   public Task<Handover> ConfirmHandoverAsync(int bookingId, string userId, HandoverKind kind, string? note) =>
     unitOfWork.InSerializableTransactionAsync(async () =>
     {
@@ -127,8 +134,6 @@ public class BookingService(
 
   public async Task<IReadOnlyList<DayAvailability>> GetCalendarAsync(int itemId, DateOnly? from, DateOnly? to)
   {
-    await GetItemAsync(itemId);
-
     var start = from ?? clock.Today();
     var end = to ?? start.AddDays(59);
     if (end < start || end.DayNumber - start.DayNumber > 366)
@@ -136,9 +141,8 @@ public class BookingService(
       throw ShedShareException.BadRequest("Ask for up to a year of days, with 'to' on or after 'from'.");
     }
 
-    var existing = await bookings.GetByItemAsync(itemId);
-    var blocked = await items.GetBlockedDaysAsync(itemId);
-    return AvailabilityChecker.GetCalendar(start, end, AvailabilityChecker.TakenRanges(existing), blocked);
+    var (_, taken, blocked) = await LoadAvailabilityAsync(itemId);
+    return AvailabilityChecker.GetCalendar(start, end, taken, blocked);
   }
 
   public async Task BlockDayAsync(int itemId, string userId, DateOnly day)
@@ -155,6 +159,41 @@ public class BookingService(
     EnsureOwner(item, userId, "Only the item's owner can unblock days.");
 
     await items.RemoveBlockedDayAsync(itemId, day);
+  }
+
+  // Everything that stops a booking: other bookings, live offers and blocked days
+  private async Task<(Item Item, List<DateRange> Taken, IReadOnlyList<DateOnly> Blocked)> LoadAvailabilityAsync(
+    int itemId, int? exceptBookingId = null, int? exceptEntryId = null)
+  {
+    var item = await GetItemAsync(itemId);
+    var existing = await bookings.GetByItemAsync(itemId);
+    var entries = await waitlist.GetForItemAsync(itemId);
+    var blocked = await items.GetBlockedDaysAsync(itemId);
+
+    var taken = AvailabilityChecker.TakenRanges(existing, exceptBookingId)
+      .Concat(WaitlistRules.OfferedRanges(entries, clock.GetUtcNow(), exceptEntryId))
+      .ToList();
+
+    return (item, taken, blocked);
+  }
+
+  private async Task<Booking> CreateBookingAsync(Item item, string borrowerId, DateOnly start, DateOnly end)
+  {
+    var booking = new Booking
+    {
+      ItemId = item.Id,
+      BorrowerId = borrowerId,
+      StartDate = start,
+      EndDate = end,
+    };
+
+    if (item.AutoApprove && await IsTrustedAsync(item.GroupId, borrowerId))
+    {
+      booking.Approve();
+    }
+
+    await bookings.AddAsync(booking);
+    return booking;
   }
 
   private async Task<Item> GetItemAsync(int itemId) =>

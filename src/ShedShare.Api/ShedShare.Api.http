@@ -201,3 +201,24 @@ X-User-Id: aroha
 
 ### Check it
 GET {{host}}/api/bookings/{{chloeBooking.response.body.id}}
+
+### Ben wants the dates that are taken, so he joins the queue
+POST {{host}}/api/items/1/waitlist
+Content-Type: application/json
+X-User-Id: ben
+
+{
+  "startDate": "{{$localDatetime "YYYY-MM-DD" 5 d}}",
+  "endDate": "{{$localDatetime "YYYY-MM-DD" 7 d}}"
+}
+
+### Dev cancels booking 11, so ben gets an offer (see the API's log output)
+POST {{host}}/api/bookings/11/cancel
+X-User-Id: dev
+
+### The queue: ben has hasLiveOffer = true
+GET {{host}}/api/items/1/waitlist
+
+### Ben claims it
+POST {{host}}/api/items/1/waitlist/claim
+X-User-Id: ben
