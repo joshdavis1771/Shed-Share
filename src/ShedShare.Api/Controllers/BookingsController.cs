@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using ShedShare.Api.Auth;
 using ShedShare.Api.Contracts;
+using ShedShare.Core.Photos;
 using ShedShare.Core.Repositories;
 using ShedShare.Core.Services;
 
@@ -11,6 +12,7 @@ namespace ShedShare.Api.Controllers;
 public class BookingsController(
   IBookingRepository bookings,
   IHandoverRepository handovers,
+  IPhotoStorage storage,
   AccessService access,
   BookingService bookingService,
   ICurrentUser currentUser) : ControllerBase
@@ -53,9 +55,12 @@ public class BookingsController(
     BookingResponse.From(await bookingService.CancelAsync(id, currentUser.Id));
 
   [HttpPost("bookings/{id:int}/handover")]
-  public async Task<ActionResult<HandoverResponse>> ConfirmHandover(int id, HandoverRequest request) =>
-    HandoverResponse.From(
-      await bookingService.ConfirmHandoverAsync(id, currentUser.Id, request.Kind, request.Note));
+  public async Task<ActionResult<HandoverResponse>> ConfirmHandover(int id, HandoverRequest request)
+  {
+    var handover = await bookingService.ConfirmHandoverAsync(
+      id, currentUser.Id, request.Kind, request.Note, request.PhotoBlobPath);
+    return HandoverResponse.From(handover, await PhotoUrlAsync(handover.PhotoBlobPath));
+  }
 
   [HttpGet("bookings/{id:int}/handovers")]
   public async Task<ActionResult<IEnumerable<HandoverResponse>>> GetHandovers(int id)
@@ -63,8 +68,13 @@ public class BookingsController(
     await access.EnsureCanSeeBookingAsync(id, currentUser.Id);
 
     var list = await handovers.GetForBookingAsync(id);
-    return Ok(list.Select(HandoverResponse.From));
+    var links = await storage.CreateReadLinksAsync(list.Where(h => h.PhotoBlobPath is not null).Select(h => h.PhotoBlobPath!));
+    return Ok(list.Select(h => HandoverResponse.From(
+      h, h.PhotoBlobPath is null ? null : links[h.PhotoBlobPath])));
   }
+
+  private async Task<Uri?> PhotoUrlAsync(string? blobPath) =>
+    blobPath is null ? null : (await storage.CreateReadLinksAsync([blobPath]))[blobPath];
 
   [HttpPost("bookings/{id:int}/extend")]
   public async Task<ActionResult<BookingResponse>> Extend(int id, ExtendBookingRequest request) =>

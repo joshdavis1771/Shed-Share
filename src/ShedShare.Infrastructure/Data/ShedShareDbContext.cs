@@ -13,6 +13,7 @@ public class ShedShareDbContext(DbContextOptions<ShedShareDbContext> options)
   public DbSet<Membership> Memberships => Set<Membership>();
   public DbSet<Item> Items => Set<Item>();
   public DbSet<BlockedDay> BlockedDays => Set<BlockedDay>();
+  public DbSet<Photo> Photos => Set<Photo>();
   public DbSet<Booking> Bookings => Set<Booking>();
   public DbSet<Handover> Handovers => Set<Handover>();
   public DbSet<WaitlistEntry> WaitlistEntries => Set<WaitlistEntry>();

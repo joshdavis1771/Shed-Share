@@ -27,6 +27,7 @@ public class ShedShareApiFactory : WebApplicationFactory<Program>
   {
     builder.UseEnvironment("Testing"); // no dev seed data, no user secrets
     builder.UseSetting("ConnectionStrings:Default", ConnectionString);
+    builder.UseSetting("ConnectionStrings:Blobs", "UseDevelopmentStorage=true"); // signing links needs no network
 
     builder.ConfigureTestServices(services =>
     {

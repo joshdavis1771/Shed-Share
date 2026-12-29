@@ -53,4 +53,16 @@ public class EfItemRepository(ShedShareDbContext db) : IItemRepository
 
   public async Task RemoveBlockedDayAsync(int itemId, DateOnly day) =>
     await db.BlockedDays.Where(b => b.ItemId == itemId && b.Day == day).ExecuteDeleteAsync();
+
+  public async Task<IReadOnlyList<Photo>> GetPhotosAsync(int itemId) =>
+    await db.Photos.AsNoTracking()
+      .Where(p => p.ItemId == itemId)
+      .OrderBy(p => p.Id)
+      .ToListAsync();
+
+  public async Task AddPhotoAsync(Photo photo)
+  {
+    db.Photos.Add(photo);
+    await db.SaveChangesAsync();
+  }
 }

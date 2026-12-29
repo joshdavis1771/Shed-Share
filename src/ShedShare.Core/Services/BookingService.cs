@@ -1,6 +1,7 @@
 using ShedShare.Core.Availability;
 using ShedShare.Core.Entities;
 using ShedShare.Core.Exceptions;
+using ShedShare.Core.Photos;
 using ShedShare.Core.Repositories;
 using ShedShare.Core.Time;
 using ShedShare.Core.Waitlist;
@@ -103,7 +104,8 @@ public class BookingService(
       return booking;
     });
 
-  public Task<Handover> ConfirmHandoverAsync(int bookingId, string userId, HandoverKind kind, string? note) =>
+  public Task<Handover> ConfirmHandoverAsync(
+    int bookingId, string userId, HandoverKind kind, string? note, string? photoBlobPath = null) =>
     unitOfWork.InSerializableTransactionAsync(async () =>
     {
       var (booking, item) = await GetBookingAndItemAsync(bookingId);
@@ -136,6 +138,14 @@ public class BookingService(
       if (isOwner) handover.OwnerConfirmed = true;
       if (isBorrower) handover.BorrowerConfirmed = true;
       handover.AddNote(note);
+      if (photoBlobPath is not null)
+      {
+        if (!PhotoPaths.BelongsToBooking(photoBlobPath, bookingId))
+        {
+          throw ShedShareException.BadRequest("That photo wasn't uploaded for this booking.");
+        }
+        handover.PhotoBlobPath = photoBlobPath;
+      }
 
       if (handover.IsComplete)
       {

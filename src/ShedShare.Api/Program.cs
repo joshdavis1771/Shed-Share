@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Azure.Storage.Blobs;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using ShedShare.Api.Auth;
@@ -9,6 +10,7 @@ using ShedShare.Core.Services;
 using ShedShare.Infrastructure;
 using ShedShare.Infrastructure.Data;
 using ShedShare.Infrastructure.Identity;
+using ShedShare.Infrastructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,7 +50,10 @@ builder.Services.AddHostedService<HourlySweep>();
 var connectionString = builder.Configuration.GetConnectionString("Default")
   ?? throw new InvalidOperationException(
     "Connection string 'Default' is missing. Set it with dotnet user-secrets.");
-builder.Services.AddInfrastructure(connectionString);
+var blobConnection = builder.Configuration.GetConnectionString("Blobs")
+  ?? throw new InvalidOperationException(
+    "Connection string 'Blobs' is missing. Set it with dotnet user-secrets.");
+builder.Services.AddInfrastructure(connectionString, blobConnection);
 
 var app = builder.Build();
 
@@ -63,6 +68,9 @@ if (app.Environment.IsDevelopment())
   var db = scope.ServiceProvider.GetRequiredService<ShedShareDbContext>();
   var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
   await DevSeeder.SeedAsync(db, users);
+
+  var blobs = scope.ServiceProvider.GetRequiredService<BlobServiceClient>();
+  await BlobStorageSetup.PrepareForDevelopmentAsync(blobs, "http://localhost:5173");
 }
 
 app.UseHttpsRedirection();

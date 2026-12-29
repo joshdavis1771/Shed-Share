@@ -41,5 +41,6 @@ public class HandoverRequestValidator : AbstractValidator<HandoverRequest>
   {
     RuleFor(r => r.Kind).IsInEnum();
     RuleFor(r => r.Note).MaximumLength(1000);
+    RuleFor(r => r.PhotoBlobPath).MaximumLength(300);
   }
 }

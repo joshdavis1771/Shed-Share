@@ -340,6 +340,29 @@ namespace ShedShare.Infrastructure.Data.Migrations
                     b.ToTable("Memberships");
                 });
 
+            modelBuilder.Entity("ShedShare.Core.Entities.Photo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BlobPath")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.ToTable("Photos");
+                });
+
             modelBuilder.Entity("ShedShare.Core.Entities.WaitlistEntry", b =>
                 {
                     b.Property<int>("Id")
@@ -563,6 +586,15 @@ namespace ShedShare.Infrastructure.Data.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ShedShare.Core.Entities.Photo", b =>
+                {
+                    b.HasOne("ShedShare.Core.Entities.Item", null)
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

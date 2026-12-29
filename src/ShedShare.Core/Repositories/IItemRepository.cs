@@ -13,4 +13,6 @@ public interface IItemRepository
   Task<IReadOnlyList<DateOnly>> GetBlockedDaysAsync(int itemId);
   Task AddBlockedDayAsync(BlockedDay blockedDay);
   Task RemoveBlockedDayAsync(int itemId, DateOnly day);
+  Task<IReadOnlyList<Photo>> GetPhotosAsync(int itemId);
+  Task AddPhotoAsync(Photo photo);
 }
