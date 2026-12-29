@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { useAuth } from './auth/AuthContext'
 import Layout from './components/Layout'
+import GroupPage from './pages/GroupPage'
 import GroupsPage from './pages/GroupsPage'
 import RegisterPage from './pages/RegisterPage'
 import SignInPage from './pages/SignInPage'
@@ -21,6 +22,7 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<GroupsPage />} />
+        <Route path="groups/:groupId" element={<GroupPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
