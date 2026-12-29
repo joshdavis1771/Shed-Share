@@ -1,3 +1,6 @@
+using ShedShare.Core.Bookings;
+using ShedShare.Core.Exceptions;
+
 namespace ShedShare.Core.Entities;
 
 public class Booking
@@ -7,9 +10,33 @@ public class Booking
   public required string BorrowerId { get; set; }
 
   // StartDate is the pick-up day. EndDate is the return day, and the next
-  // booking may start on that same day (morning return, afternoon pick-up)
+  // booking may start on that same day (morning return, afternoon pick-up).
   public DateOnly StartDate { get; set; }
   public DateOnly EndDate { get; set; }
+
+  // Change this through the methods below, so every move is checked
   public BookingStatus Status { get; set; } = BookingStatus.Requested;
   public DateTimeOffset? ReturnedAt { get; set; }
+
+  public void Approve() => MoveTo(BookingStatus.Approved);
+  public void Decline() => MoveTo(BookingStatus.Declined);
+  public void Cancel() => MoveTo(BookingStatus.Cancelled);
+  public void MarkPickedUp() => MoveTo(BookingStatus.PickedUp);
+  public void MarkOverdue() => MoveTo(BookingStatus.Overdue);
+
+  public void MarkReturned(DateTimeOffset at)
+  {
+    MoveTo(BookingStatus.Returned);
+    ReturnedAt = at;
+  }
+
+  private void MoveTo(BookingStatus next)
+  {
+    if (!BookingTransitions.IsAllowed(Status, next))
+    {
+      throw ShedShareException.Conflict($"A booking that's {Status} can't be changed to {next}.");
+    }
+
+    Status = next;
+  }
 }
