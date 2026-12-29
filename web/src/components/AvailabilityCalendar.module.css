@@ -1,0 +1,64 @@
+.calendar {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.monthName { margin: 0 0 0.5rem; font-size: 1rem; }
+
+/* Seven equal columns, one per weekday */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.weekday {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+  padding-bottom: 2px;
+}
+
+.day {
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 6px;
+  font-weight: 600;
+  color: var(--ink);
+  border: 1px solid transparent;
+}
+
+.free { background: #e4f1ec; }
+.free:hover:not(:disabled) { background: #c9e4d9; }
+.booked { background: #fbe3c4; color: #7a4a06; }
+.booked:hover:not(:disabled) { background: #f8d3a1; }
+.blocked {
+  background: repeating-linear-gradient(45deg, #eceeed, #eceeed 4px, #dcdfdd 4px, #dcdfdd 8px);
+  color: var(--muted);
+}
+
+.past { opacity: 0.35; }
+
+.inRange { outline: 2px solid var(--green); outline-offset: -2px; }
+.selected,
+.selected:hover:not(:disabled) { background: var(--green); color: white; }
+
+.legend {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.key {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 3px;
+  vertical-align: middle;
+}
