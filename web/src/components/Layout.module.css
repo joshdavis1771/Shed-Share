@@ -1,0 +1,18 @@
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--green);
+  color: white;
+}
+
+.nav { display: flex; gap: 1.25rem; align-items: center; }
+.nav a { color: white; text-decoration: none; font-weight: 600; }
+.nav a:global(.active) { text-decoration: underline; text-underline-offset: 4px; }
+
+.brand { font-size: 1.2rem; margin-right: 0.5rem; }
+
+.user { display: flex; gap: 0.75rem; align-items: center; }
+.user button { color: white; border-color: white; }
