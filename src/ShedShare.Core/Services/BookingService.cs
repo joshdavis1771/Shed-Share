@@ -10,6 +10,7 @@ public class BookingService(
   IItemRepository items,
   IBookingRepository bookings,
   IMembershipRepository memberships,
+  IHandoverRepository handovers,
   IUnitOfWork unitOfWork,
   TimeProvider clock)
 {
@@ -75,6 +76,54 @@ public class BookingService(
     await bookings.UpdateAsync(booking);
     return booking;
   }
+
+  // Owner and borrower each confirm. When both have, the booking moves on.
+  public Task<Handover> ConfirmHandoverAsync(int bookingId, string userId, HandoverKind kind, string? note) =>
+    unitOfWork.InSerializableTransactionAsync(async () =>
+    {
+      var (booking, item) = await GetBookingAndItemAsync(bookingId);
+      var isOwner = item.OwnerId == userId;
+      var isBorrower = booking.BorrowerId == userId;
+      if (!isOwner && !isBorrower)
+      {
+        throw ShedShareException.Forbidden("Only the owner and the borrower can confirm a hand-over.");
+      }
+
+      if (kind == HandoverKind.PickUp)
+      {
+        if (booking.Status != BookingStatus.Approved)
+        {
+          throw ShedShareException.Conflict("Only an approved booking can be picked up.");
+        }
+        if (clock.Today() < booking.StartDate)
+        {
+          throw ShedShareException.Conflict($"It can't be picked up before {booking.StartDate:d MMM}.");
+        }
+      }
+      else if (booking.Status is not (BookingStatus.PickedUp or BookingStatus.Overdue))
+      {
+        throw ShedShareException.Conflict("Only an item that's been picked up can be returned.");
+      }
+
+      var existing = await handovers.GetAsync(bookingId, kind);
+      var handover = existing ?? new Handover { BookingId = bookingId, Kind = kind };
+
+      if (isOwner) handover.OwnerConfirmed = true;
+      if (isBorrower) handover.BorrowerConfirmed = true;
+      handover.AddNote(note);
+
+      if (handover.IsComplete)
+      {
+        if (kind == HandoverKind.PickUp) booking.MarkPickedUp();
+        else booking.MarkReturned(clock.GetUtcNow());
+      }
+
+      if (existing is null) await handovers.AddAsync(handover);
+      else await handovers.UpdateAsync(handover);
+
+      await bookings.UpdateAsync(booking);
+      return handover;
+    });
 
   public async Task<IReadOnlyList<DayAvailability>> GetCalendarAsync(int itemId, DateOnly? from, DateOnly? to)
   {

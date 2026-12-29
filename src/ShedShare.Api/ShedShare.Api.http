@@ -159,3 +159,45 @@ X-User-Id: aroha
 {
   "day": "{{$localDatetime "YYYY-MM-DD" 30 d}}"
 }
+
+### Chloe books item 1 from today (auto-approved)
+# @name chloeBooking
+POST {{host}}/api/items/1/bookings
+Content-Type: application/json
+X-User-Id: chloe
+
+{
+  "startDate": "{{$localDatetime "YYYY-MM-DD"}}",
+  "endDate": "{{$localDatetime "YYYY-MM-DD" 2 d}}"
+}
+
+### Aroha confirms the pick-up
+POST {{host}}/api/bookings/{{chloeBooking.response.body.id}}/handover
+Content-Type: application/json
+X-User-Id: aroha
+
+{ "kind": "PickUp", "note": "Clips work, small scratch on the left rail" }
+
+### Chloe confirms too, so the booking becomes PickedUp
+POST {{host}}/api/bookings/{{chloeBooking.response.body.id}}/handover
+Content-Type: application/json
+X-User-Id: chloe
+
+{ "kind": "PickUp", "note": "Agreed" }
+
+### Both confirm the return, so it becomes Returned
+POST {{host}}/api/bookings/{{chloeBooking.response.body.id}}/handover
+Content-Type: application/json
+X-User-Id: chloe
+
+{ "kind": "Return" }
+
+###
+POST {{host}}/api/bookings/{{chloeBooking.response.body.id}}/handover
+Content-Type: application/json
+X-User-Id: aroha
+
+{ "kind": "Return", "note": "Back clean, thanks!" }
+
+### Check it
+GET {{host}}/api/bookings/{{chloeBooking.response.body.id}}

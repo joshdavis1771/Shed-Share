@@ -9,6 +9,7 @@ public class ShedShareDbContext(DbContextOptions<ShedShareDbContext> options) : 
   public DbSet<Item> Items => Set<Item>();
   public DbSet<Booking> Bookings => Set<Booking>();
   public DbSet<BlockedDay> BlockedDays => Set<BlockedDay>();
+  public DbSet<Handover> Handovers => Set<Handover>();
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {

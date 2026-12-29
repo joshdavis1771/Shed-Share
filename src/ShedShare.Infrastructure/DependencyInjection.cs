@@ -16,6 +16,7 @@ public static class DependencyInjection
     services.AddScoped<IItemRepository, EfItemRepository>();
     services.AddScoped<IBookingRepository, EfBookingRepository>();
     services.AddScoped<IMembershipRepository, EfMembershipRepository>();
+    services.AddScoped<IHandoverRepository, EfHandoverRepository>();
     services.AddScoped<IUnitOfWork, EfUnitOfWork>();
 
     return services;

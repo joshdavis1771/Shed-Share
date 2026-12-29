@@ -432,7 +432,7 @@ I'm building this in stages, with each stage ending in something that runs.
 
 - [x] **Stage 1: API skeleton.** .NET 10 solution and projects, `Group`, `Item` and `Booking` entities, CRUD controllers, OpenAPI document. In-memory data to start
 - [x] **Stage 2: SQL Server and EF Core.** Docker Compose for SQL Server, `DbContext`, first migration, seed data, then memberships and invite codes
-- [ ] **Stage 3: Availability and bookings.** The overlap check, blocked days and borrowing limits in plain C#, with unit tests for the edge cases, then the booking steps from request to return
+- [x] **Stage 3: Availability and bookings.** The overlap check, blocked days and borrowing limits in plain C#, with unit tests for the edge cases, then the booking steps from request to return
 - [ ] **Stage 4: Waiting list, extensions and overdue.** Offers that expire and pass along, extension checks, and the `BackgroundService` that marks bookings overdue. Unit tests for each, using a fake clock so time can be moved forward in tests
 - [ ] **Stage 5: Validation, errors and integration tests.** FluentValidation, `ProblemDetails` errors, `WebApplicationFactory` tests against a test database, including two bookings racing for the same dates
 - [ ] **Stage 6: Accounts, roles and photos.** ASP.NET Core Identity, bearer tokens, group and owner checks, photo uploads to Blob Storage (Azurite locally), a test proving a non-member can't see a group's items

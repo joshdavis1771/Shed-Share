@@ -10,6 +10,7 @@ namespace ShedShare.Api.Controllers;
 [Route("api")]
 public class BookingsController(
   IBookingRepository bookings,
+  IHandoverRepository handovers,
   BookingService bookingService,
   ICurrentUser currentUser) : ControllerBase
 {
@@ -47,4 +48,16 @@ public class BookingsController(
   [HttpPost("bookings/{id:int}/cancel")]
   public async Task<ActionResult<BookingResponse>> Cancel(int id) =>
     BookingResponse.From(await bookingService.CancelAsync(id, currentUser.Id));
+
+  [HttpPost("bookings/{id:int}/handover")]
+  public async Task<ActionResult<HandoverResponse>> ConfirmHandover(int id, HandoverRequest request) =>
+    HandoverResponse.From(
+      await bookingService.ConfirmHandoverAsync(id, currentUser.Id, request.Kind, request.Note));
+
+  [HttpGet("bookings/{id:int}/handovers")]
+  public async Task<ActionResult<IEnumerable<HandoverResponse>>> GetHandovers(int id)
+  {
+    var list = await handovers.GetForBookingAsync(id);
+    return Ok(list.Select(HandoverResponse.From));
+  }
 }
