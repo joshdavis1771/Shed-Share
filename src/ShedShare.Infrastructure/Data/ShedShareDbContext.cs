@@ -8,6 +8,7 @@ public class ShedShareDbContext(DbContextOptions<ShedShareDbContext> options) : 
   public DbSet<Membership> Memberships => Set<Membership>();
   public DbSet<Item> Items => Set<Item>();
   public DbSet<Booking> Bookings => Set<Booking>();
+  public DbSet<BlockedDay> BlockedDays => Set<BlockedDay>();
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
