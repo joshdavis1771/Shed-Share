@@ -80,3 +80,15 @@ th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--line)
 
 details { margin: 1.5rem 0; }
 summary { cursor: pointer; font-weight: 600; color: var(--green); }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

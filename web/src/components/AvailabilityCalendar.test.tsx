@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { DayAvailability } from '../api/types'
+import { addDays } from '../utils/dates'
 import AvailabilityCalendar from './AvailabilityCalendar'
 
 const days: DayAvailability[] = [
@@ -10,6 +11,11 @@ const days: DayAvailability[] = [
   { day: '2027-03-03', state: 'Blocked' },
   { day: '2027-03-04', state: 'Free' },
 ]
+
+const march: DayAvailability[] = Array.from({ length: 31 }, (_, i) => ({
+  day: addDays('2027-03-01', i),
+  state: 'Free' as const,
+}))
 
 describe('AvailabilityCalendar', () => {
   it('labels every day with its state for screen readers', () => {
@@ -43,5 +49,50 @@ describe('AvailabilityCalendar', () => {
 
     expect(screen.getByRole('button', { name: '1 Mar, free, pick-up day' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: '4 Mar, free, return day' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('keeps only one day in the Tab order', () => {
+    render(<AvailabilityCalendar days={march} today="2027-03-01" onDayClick={() => {}} />)
+
+    const tabStops = screen.getAllByRole('button').filter((button) => button.tabIndex === 0)
+    expect(tabStops).toHaveLength(1)
+  })
+
+  it('moves between days with the arrow keys', async () => {
+    const user = userEvent.setup()
+    render(<AvailabilityCalendar days={march} today="2027-03-01" onDayClick={() => {}} />)
+
+    await user.tab()
+    expect(screen.getByRole('button', { name: '1 Mar, free' })).toHaveFocus()
+
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('button', { name: '2 Mar, free' })).toHaveFocus()
+
+    await user.keyboard('{ArrowDown}')
+    expect(screen.getByRole('button', { name: '9 Mar, free' })).toHaveFocus()
+
+    await user.keyboard('{End}')
+    expect(screen.getByRole('button', { name: '14 Mar, free' })).toHaveFocus() // the Sunday
+  })
+
+  it("won't move into the past", async () => {
+    const user = userEvent.setup()
+    render(<AvailabilityCalendar days={march} today="2027-03-10" onDayClick={() => {}} />)
+
+    await user.tab()
+    await user.keyboard('{ArrowUp}')
+
+    expect(screen.getByRole('button', { name: '10 Mar, free' })).toHaveFocus()
+  })
+
+  it('picks a day with Enter', async () => {
+    const user = userEvent.setup()
+    const onDayClick = vi.fn()
+    render(<AvailabilityCalendar days={march} today="2027-03-01" onDayClick={onDayClick} />)
+
+    await user.tab()
+    await user.keyboard('{ArrowRight}{Enter}')
+
+    expect(onDayClick).toHaveBeenCalledWith('2027-03-02', 'Free')
   })
 })

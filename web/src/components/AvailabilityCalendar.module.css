@@ -31,7 +31,8 @@
 
 .free { background: #e4f1ec; }
 .free:hover:not(:disabled) { background: #c9e4d9; }
-.booked { background: #fbe3c4; color: #7a4a06; }
+/* The line through means booked days don't rely on colour alone */
+.booked { background: #fbe3c4; color: #7a4a06; text-decoration: line-through; }
 .booked:hover:not(:disabled) { background: #f8d3a1; }
 .blocked {
   background: repeating-linear-gradient(45deg, #eceeed, #eceeed 4px, #dcdfdd 4px, #dcdfdd 8px);
