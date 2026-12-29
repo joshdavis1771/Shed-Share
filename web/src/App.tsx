@@ -3,6 +3,7 @@ import { useAuth } from './auth/AuthContext'
 import Layout from './components/Layout'
 import GroupPage from './pages/GroupPage'
 import GroupsPage from './pages/GroupsPage'
+import ItemPage from './pages/ItemPage'
 import RegisterPage from './pages/RegisterPage'
 import SignInPage from './pages/SignInPage'
 
@@ -23,6 +24,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<GroupsPage />} />
         <Route path="groups/:groupId" element={<GroupPage />} />
+        <Route path="items/:itemId" element={<ItemPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
