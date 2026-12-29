@@ -10,11 +10,13 @@ import BookingTable from '../components/BookingTable'
 import { nextSelection, rangeState, type Selection } from '../components/calendarRules'
 import ErrorMessage from '../components/ErrorMessage'
 import { addDays, formatDay, todayLocal } from '../utils/dates'
+import { usePageTitle } from '../utils/usePageTitle'
 
 export default function ItemPage() {
   const itemId = Number(useParams().itemId)
   const today = todayLocal()
   const item = useItem(itemId)
+  usePageTitle(item.data?.name)
   const me = useMe()
   const photos = usePhotos(itemId)
   const availability = useAvailability(itemId, today, addDays(today, 59))

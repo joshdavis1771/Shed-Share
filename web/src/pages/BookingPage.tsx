@@ -6,10 +6,12 @@ import ErrorMessage from '../components/ErrorMessage'
 import LendingRecordCard from '../components/LendingRecordCard'
 import { statusLabel } from '../components/statusLabel'
 import { addDays, formatDay } from '../utils/dates'
+import { usePageTitle } from '../utils/usePageTitle'
 
 export default function BookingPage() {
   const bookingId = Number(useParams().bookingId)
   const booking = useBooking(bookingId)
+  usePageTitle(booking.data ? `Booking: ${booking.data.itemName}` : undefined)
   const handovers = useHandovers(bookingId)
   const me = useMe()
   const action = useBookingAction(bookingId, booking.data?.itemId)
@@ -136,7 +138,7 @@ function HandoverHistory({ handovers }: { handovers: Handover[] }) {
           <li key={h.id} className="card">
             <strong>{h.kind === 'PickUp' ? 'Pick-up' : 'Return'}</strong>
             <span className="small">
-              Owner {h.ownerConfirmed ? '✓' : '…'} · Borrower {h.borrowerConfirmed ? '✓' : '…'}
+              Owner {h.ownerConfirmed ? 'confirmed' : 'not yet'} · Borrower {h.borrowerConfirmed ? 'confirmed' : 'not yet'}
             </span>
             {h.note && <p style={{ whiteSpace: 'pre-line', margin: 0 }}>{h.note}</p>}
             {h.photoUrl && <img src={h.photoUrl} alt={`Condition at ${h.kind === 'PickUp' ? 'pick-up' : 'return'}`} style={{ maxWidth: '100%', borderRadius: 6 }} />}

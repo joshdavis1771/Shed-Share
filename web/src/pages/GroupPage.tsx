@@ -3,10 +3,12 @@ import { Link, useParams } from 'react-router'
 import { useGroup, useItems, useMe, useMembers, useSetTrusted, type ItemFilters } from '../api/hooks'
 import AddItemForm from '../components/AddItemForm'
 import ErrorMessage from '../components/ErrorMessage'
+import { usePageTitle } from '../utils/usePageTitle'
 export default function GroupPage() {
   const groupId = Number(useParams().groupId)
   const [filters, setFilters] = useState<ItemFilters>({})
   const group = useGroup(groupId)
+  usePageTitle(group.data?.name)
   const allItems = useItems(groupId)
   const items = useItems(groupId, filters)
   const members = useMembers(groupId)
@@ -82,7 +84,7 @@ export default function GroupPage() {
                       checked={m.trustedByDefault}
                       onChange={(e) => setTrusted.mutate({ userId: m.userId, trusted: e.target.checked })}
                     />
-                    trusted
+                    trusted<span className="visually-hidden"> ({m.displayName})</span>
                   </label>
                 </>
               )}

@@ -3,8 +3,10 @@ import { Link } from 'react-router'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import ErrorMessage from '../components/ErrorMessage'
+import { usePageTitle } from '../utils/usePageTitle'
 
 export default function SignInPage() {
+  usePageTitle('Sign in')
   const { signIn } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')

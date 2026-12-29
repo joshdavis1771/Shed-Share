@@ -1,8 +1,10 @@
 import { useMyBookings, useMyLending } from '../api/hooks'
 import BookingTable from '../components/BookingTable'
 import ErrorMessage from '../components/ErrorMessage'
+import { usePageTitle } from '../utils/usePageTitle'
 
 export default function MyBookingsPage() {
+  usePageTitle('Bookings')
   const borrowing = useMyBookings()
   const lending = useMyLending()
   const waiting = lending.data?.filter((b) => b.status === 'Requested').length ?? 0

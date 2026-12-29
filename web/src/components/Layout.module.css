@@ -16,3 +16,6 @@
 
 .user { display: flex; gap: 0.75rem; align-items: center; }
 .user button { color: white; border-color: white; }
+
+/* The page's dark green ring would vanish on the green header */
+.header :focus-visible { outline-color: white; }

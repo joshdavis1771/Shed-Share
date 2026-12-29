@@ -2,8 +2,10 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import ErrorMessage from '../components/ErrorMessage'
+import { usePageTitle } from '../utils/usePageTitle'
 
 export default function RegisterPage() {
+  usePageTitle('Join')
   const { register } = useAuth()
   const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')

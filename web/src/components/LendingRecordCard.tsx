@@ -9,15 +9,14 @@ export default function LendingRecordCard({ memberId, name }: { memberId: string
 
   const r = record.data
   return (
-    <dl className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, auto)', gap: '0.25rem 1.5rem', margin: 0 }}>
-      <dt>Borrowed</dt>
-      <dt>On time</dt>
-      <dt>Late</dt>
-      <dt>Overdue now</dt>
-      <dd style={{ margin: 0 }}>{r.borrowed}</dd>
-      <dd style={{ margin: 0 }}>{r.returnedOnTime}</dd>
-      <dd style={{ margin: 0 }}>{r.returnedLate}</dd>
-      <dd style={{ margin: 0, color: r.currentlyOverdue ? 'var(--red)' : undefined }}>{r.currentlyOverdue}</dd>
+    <dl className="card record">
+      <div><dt>Borrowed</dt><dd>{r.borrowed}</dd></div>
+      <div><dt>On time</dt><dd>{r.returnedOnTime}</dd></div>
+      <div><dt>Late</dt><dd>{r.returnedLate}</dd></div>
+      <div>
+        <dt>Overdue now</dt>
+        <dd className={r.currentlyOverdue > 0 ? 'overdue' : undefined}>{r.currentlyOverdue}</dd>
+      </div>
     </dl>
   )
 }

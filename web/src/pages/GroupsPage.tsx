@@ -2,8 +2,10 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useCreateGroup, useGroups, useJoinGroup } from '../api/hooks'
 import ErrorMessage from '../components/ErrorMessage'
+import { usePageTitle } from '../utils/usePageTitle'
 
 export default function GroupsPage() {
+  usePageTitle('Your groups')
   const groups = useGroups()
   const createGroup = useCreateGroup()
   const joinGroup = useJoinGroup()
