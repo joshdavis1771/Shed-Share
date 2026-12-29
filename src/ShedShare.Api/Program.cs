@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using ShedShare.Api.Auth;
+using ShedShare.Api.BackgroundJobs;
 using ShedShare.Api.Errors;
 using ShedShare.Core.Services;
 using ShedShare.Infrastructure;
@@ -22,6 +23,8 @@ builder.Services.AddScoped<ICurrentUser, HeaderCurrentUser>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<WaitlistService>();
+builder.Services.AddScoped<SweepService>();
+builder.Services.AddHostedService<HourlySweep>();
 
 var connectionString = builder.Configuration.GetConnectionString("Default")
   ?? throw new InvalidOperationException(

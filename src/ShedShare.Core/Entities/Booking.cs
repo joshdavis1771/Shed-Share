@@ -40,6 +40,10 @@ public class Booking
     EndDate = newEnd;
   }
 
+  // It can come back any time on the return day; the day after, it's late
+  public bool IsPastReturnDay(DateOnly today) =>
+    Status == BookingStatus.PickedUp && today > EndDate;
+
   private void MoveTo(BookingStatus next)
   {
     if (!BookingTransitions.IsAllowed(Status, next))
