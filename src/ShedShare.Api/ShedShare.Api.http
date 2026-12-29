@@ -234,3 +234,15 @@ X-User-Id: ben
 
 ### Ben's lending record (one late return in the seed data)
 GET {{host}}/api/members/ben/record
+
+### Validation problem: blank name and a 0-day limit (400 with an errors list)
+POST {{host}}/api/groups/1/items
+Content-Type: application/json
+X-User-Id: aroha
+
+{
+  "name": "",
+  "category": "Tools",
+  "maxDays": 0,
+  "autoApprove": false
+}
