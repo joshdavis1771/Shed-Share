@@ -1,4 +1,24 @@
 @host = https://localhost:5001
+### Aroha creates a group (copy the inviteCode from the response)
+POST {{host}}/api/groups
+Content-Type: application/json
+X-User-Id: aroha
+{
+"name": "Rata Street"
+}
+### Ben joins with the code
+POST {{host}}/api/groups/join
+Content-Type: application/json
+X-User-Id: ben
+{
+"inviteCode": "PASTE-CODE-HERE"
+}
+### Ben's groups
+GET {{host}}/api/groups
+X-User-Id: ben
+### Chloe isn't in any groups yet (empty list)
+GET {{host}}/api/groups
+X-User-Id: chloe
 ### Create a group
 POST {{host}}/api/groups
 Content-Type: application/json
@@ -64,3 +84,14 @@ GET {{host}}/openapi/v1.json
 ### Delete item 1
 DELETE {{host}}/api/items/1
 X-User-Id: aroha
+### Seeded: aroha's groups (Rata Street)
+GET {{host}}/api/groups
+X-User-Id: aroha
+### Seeded: all 25 items
+GET {{host}}/api/groups/1/items
+X-User-Id: aroha
+### Seeded: camping gear only
+GET {{host}}/api/groups/1/items?category=camping
+X-User-Id: aroha
+### Seeded: bookings on the extension ladder
+GET {{host}}/api/items/1/bookings

@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using ShedShare.Api.Auth;
 using ShedShare.Infrastructure;
+using ShedShare.Infrastructure.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +27,10 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<ShedShareDbContext>();
+    await DevSeeder.SeedAsync(db);
 }
 
 app.UseHttpsRedirection();
