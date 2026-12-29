@@ -436,7 +436,7 @@ I'm building this in stages, with each stage ending in something that runs.
 - [x] **Stage 4: Waiting list, extensions and overdue.** Offers that expire and pass along, extension checks, and the `BackgroundService` that marks bookings overdue. Unit tests for each, using a fake clock so time can be moved forward in tests
 - [x] **Stage 5: Validation, errors and integration tests.** FluentValidation, `ProblemDetails` errors, `WebApplicationFactory` tests against a test database, including two bookings racing for the same dates
 - [x] **Stage 6: Accounts, roles and photos.** ASP.NET Core Identity, bearer tokens, group and owner checks, photo uploads to Blob Storage (Azurite locally), a test proving a non-member can't see a group's items
-- [ ] **Stage 7: React front end.** Sign in, join a group, browse items, the availability calendar, request and manage bookings, hand-over screens, lending records
+- [x] **Stage 7: React front end.** Sign in, join a group, browse items, the availability calendar, request and manage bookings, hand-over screens, lending records
 - [ ] **Stage 8: Azure with Terraform and Azure DevOps.** Write the Terraform, deploy once from my machine, then move build, Terraform and deploy into `azure-pipelines.yml` with an approval gate. Add the live link to the top of this README
 - [ ] **Stage 9: Polish.** Screenshots in this README, Application Insights alerts for errors, accessibility check on the front end
 
